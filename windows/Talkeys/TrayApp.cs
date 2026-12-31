@@ -18,6 +18,12 @@ sealed class TrayApp : ApplicationContext
     readonly TextTyper typer = new();
     readonly SynchronizationContext ui;
     readonly System.Windows.Forms.Timer idleTimer = new() { Interval = 10 * 60 * 1000 };
+    /// 처음에는 켜고 20초 뒤, 그다음부터 6시간마다 새 버전을 찾는다.
+    readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 20 * 1000 };
+    /// 받아 두고 검증까지 끝난 설치 파일. 받아적기를 쉬고 있을 때 설치한다.
+    string? pendingInstaller;
+    bool checkingUpdate;
+    DateTime lastDictationEnd = DateTime.MinValue;
 
     State state = State.Preparing;
     string statusText = S.Preparing;
@@ -49,6 +55,7 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(lightItem);
         menu.Items.Add(startupItem);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(S.CheckForUpdates, null, (_, _) => _ = CheckForUpdatesAsync(manual: true));
         menu.Items.Add(S.OpenLog, null, (_, _) => Open(Log.Path));
         menu.Items.Add(S.Website, null, (_, _) => Open("https://github.com/cloud9209/talkeys"));
         menu.Items.Add(S.Quit, null, (_, _) => ExitThread());
@@ -62,6 +69,14 @@ sealed class TrayApp : ApplicationContext
             idleTimer.Stop();
             if (state == State.Ready && server.IsRunning) { Log.Write("한동안 쓰지 않아 음성 인식 서버를 끔"); server.Dispose(); }
         };
+
+        updateTimer.Tick += (_, _) =>
+        {
+            updateTimer.Interval = 6 * 60 * 60 * 1000;
+            if (pendingInstaller != null) TryInstallPendingUpdate();
+            else _ = CheckForUpdatesAsync(manual: false);
+        };
+        updateTimer.Start();
 
         Render();
         Log.Write($"Talkeys Windows 시작 {Application.ProductVersion}");
@@ -158,6 +173,67 @@ sealed class TrayApp : ApplicationContext
             Log.Write($"받아적기 끝 글자 {text.Length}개");
             SetState(State.Ready, S.Ready(Settings.Label(settings.Shortcut)));
             idleTimer.Start();
+            lastDictationEnd = DateTime.Now;
+            if (pendingInstaller != null) { updateTimer.Stop(); updateTimer.Interval = 35 * 1000; updateTimer.Start(); }
+        }
+    }
+
+    async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (checkingUpdate) return;
+        if (pendingInstaller != null) { if (manual) TryInstallPendingUpdate(force: true); return; }
+        checkingUpdate = true;
+        try
+        {
+            var release = await Updater.FindNewerAsync();
+            if (release == null)
+            {
+                Log.Write($"업데이트 확인: 최신 버전 {Updater.Current}");
+                if (manual) tray.ShowBalloonTip(5000, "Talkeys", S.UpToDate(Updater.Current.ToString()), ToolTipIcon.None);
+                return;
+            }
+            Log.Write($"새 버전 발견 {release.Version} (지금 {Updater.Current})");
+            if (!Updater.IsInstalled)
+            {
+                tray.ShowBalloonTip(10_000, "Talkeys", S.UpdateAvailableManual(release.Version.ToString()), ToolTipIcon.None);
+                return;
+            }
+            var path = await Updater.DownloadAsync(release);
+            Log.Write($"새 버전 받고 SHA-256 확인 {path}");
+            pendingInstaller = path;
+            TryInstallPendingUpdate(force: manual);
+        }
+        catch (Exception error)
+        {
+            Log.Write($"업데이트 확인 실패 {error.Message}");
+            if (manual) tray.ShowBalloonTip(5000, "Talkeys", S.UpdateFailed, ToolTipIcon.None);
+        }
+        finally { checkingUpdate = false; }
+    }
+
+    /// 받아적는 중이거나 방금 끝냈으면(30초 안) 미뤘다가 다시 본다.
+    void TryInstallPendingUpdate(bool force = false)
+    {
+        if (pendingInstaller == null) return;
+        bool busy = state is State.Listening or State.Finishing || session != null;
+        bool recent = (DateTime.Now - lastDictationEnd).TotalSeconds < 30;
+        if (busy || (!force && recent))
+        {
+            Log.Write("받아적는 중이라 업데이트 설치를 미룸");
+            updateTimer.Stop(); updateTimer.Interval = 35 * 1000; updateTimer.Start();
+            return;
+        }
+        Log.Write($"업데이트 설치 시작 {pendingInstaller}");
+        tray.ShowBalloonTip(3000, "Talkeys", S.Updating, ToolTipIcon.None);
+        try
+        {
+            Updater.LaunchInstaller(pendingInstaller);
+            ExitThread();
+        }
+        catch (Exception error)
+        {
+            Log.Write($"업데이트 설치 실행 실패 {error.Message}");
+            pendingInstaller = null;
         }
     }
 

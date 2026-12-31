@@ -1,6 +1,6 @@
 ; Talkeys Windows 설치 파일. 관리자 권한 없이 사용자 폴더에 설치한다.
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 
 [Setup]
@@ -42,7 +42,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Talkeys.exe"; Description: "{cm:LaunchProgram,Talkeys}"; Flags: nowait postinstall skipifsilent
+; 앱이 스스로 업데이트할 때(/RELAUNCH=1) 조용히 설치한 뒤 다시 켠다.
+Filename: "{app}\Talkeys.exe"; Flags: nowait; Check: IsRelaunch
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM Talkeys.exe"; Flags: runhidden; RunOnceId: "KillTalkeys"
 Filename: "taskkill.exe"; Parameters: "/F /IM llama-server.exe"; Flags: runhidden; RunOnceId: "KillServer"
+
+[Code]
+function IsRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;

@@ -24,13 +24,13 @@
 
 ## Install on Windows
 
-1. Download and run [Talkeys-Setup-0.1.0.exe](https://github.com/cloud9209/talkeys/releases/download/win-v0.1.0/Talkeys-Setup-0.1.0.exe). No administrator rights needed.
+1. Download and run [Talkeys-Setup-0.1.1.exe](https://github.com/cloud9209/talkeys/releases/download/win-v0.1.1/Talkeys-Setup-0.1.1.exe). No administrator rights needed.
    - It isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info > Run anyway**.
 2. The Talkeys icon appears in the notification area at the bottom right of the taskbar. If you don't see it, look under **^**.
 3. The first time, Talkeys downloads a speech model (about 470MB). Hover over the icon to see the progress.
 4. Click into a text field, **double-tap Ctrl**, and start talking. Double-tap Ctrl again or press Esc to stop.
 
-Right-click the icon to change the shortcut (double-tap Ctrl, Alt, or Shift), Light Mode, and Start with Windows. The Windows version doesn't update itself yet. It can't type into apps running as administrator.
+Right-click the icon to change the shortcut (double-tap Ctrl, Alt, or Shift), Light Mode, and Start with Windows. It updates itself while you are not dictating (if you installed 0.1.0, install 0.1.1 once by hand). It can't type into apps running as administrator.
 
 **Requirements**: 64-bit Windows 10 or 11. Runs on the CPU; no graphics card needed.
 

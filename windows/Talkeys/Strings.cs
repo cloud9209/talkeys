@@ -18,6 +18,11 @@ static class S
     public static string DoubleTap(string key) => T($"{key} 두 번", $"Double-tap {key}");
     public static string LightMode => T("가볍게 받아적기 (말이 끊길 때만 적기)", "Light Mode (Type Only After Each Pause)");
     public static string StartWithWindows => T("Windows 시작 시 실행", "Start with Windows");
+    public static string CheckForUpdates => T("업데이트 확인…", "Check for Updates…");
+    public static string UpToDate(string version) => T($"최신 버전이에요 ({version})", $"You're up to date ({version})");
+    public static string UpdateAvailableManual(string version) => T($"새 버전 {version}이 나왔어요. GitHub에서 받아 설치해 주세요.", $"Talkeys {version} is available. Download it from GitHub.");
+    public static string UpdateFailed => T("업데이트를 확인하지 못했어요. 인터넷 연결을 확인해 주세요.", "Couldn't check for updates. Check your internet connection.");
+    public static string Updating => T("새 버전으로 바꾸는 중… 잠시 뒤 다시 켜져요.", "Updating… Talkeys will restart in a moment.");
     public static string OpenLog => T("기록 파일 열기", "Open Log File");
     public static string Website => T("Talkeys 웹사이트", "Talkeys Website");
     public static string Quit => T("종료", "Quit");

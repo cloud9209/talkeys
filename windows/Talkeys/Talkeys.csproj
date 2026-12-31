@@ -10,7 +10,7 @@
     <ApplicationIcon>Assets\Talkeys.ico</ApplicationIcon>
     <AssemblyName>Talkeys</AssemblyName>
     <RootNamespace>Talkeys</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>Talkeys</Product>
     <Company>cloud9209</Company>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
