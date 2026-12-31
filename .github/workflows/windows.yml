@@ -1,0 +1,94 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+    tags: ["win-v*"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+env:
+  LLAMA_BUILD: b13848
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$proj = Get-Content windows/Talkeys/Talkeys.csproj
+          $v = $proj.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Publish app
+        run: dotnet publish windows/Talkeys/Talkeys.csproj -c Release -r win-x64 --self-contained true -o out/Talkeys
+
+      - name: Add llama-server
+        shell: pwsh
+        run: |
+          $zip = "llama-$env:LLAMA_BUILD-bin-win-cpu-x64.zip"
+          Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/$env:LLAMA_BUILD/$zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath llama-full
+          New-Item -ItemType Directory out/Talkeys/llama | Out-Null
+          Copy-Item llama-full/llama-server.exe out/Talkeys/llama/
+          Copy-Item llama-full/*.dll out/Talkeys/llama/
+          Copy-Item llama-full/LICENSE* out/Talkeys/llama/ -ErrorAction SilentlyContinue
+          Get-ChildItem out/Talkeys/llama | Format-Table Name, Length
+
+      - name: Cache speech model
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\Talkeys\models
+          key: cohere-transcribe-2.0-nano-Q8_0
+
+      - name: Self-test (Korean sample, real-time feed)
+        shell: pwsh
+        run: |
+          $p = Start-Process out/Talkeys/Talkeys.exe -ArgumentList "--selftest", "tools/test-audio/ko.wav" -NoNewWindow -Wait -PassThru -RedirectStandardOutput selftest.txt -RedirectStandardError selftest-err.txt
+          Get-Content selftest.txt
+          Get-Content selftest-err.txt
+          Write-Host "CPU: $((Get-CimInstance Win32_Processor).Name) cores=$([Environment]::ProcessorCount)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Show log
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA/Talkeys/Talkeys.log" -ErrorAction SilentlyContinue
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist -Force | Out-Null
+          Compress-Archive out/Talkeys/* "dist/Talkeys-Windows-${{ steps.version.outputs.version }}.zip"
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" windows/installer/Talkeys.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Talkeys-Windows-${{ steps.version.outputs.version }}
+          path: dist/*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/win-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create $env:GITHUB_REF_NAME dist/* --title "Talkeys for Windows ${{ steps.version.outputs.version }}" --notes "Windows 버전 (미리보기). Talkeys-Setup을 받아 실행하세요." --prerelease --latest=false
