@@ -30,8 +30,37 @@ enum IndicatorPlacement {
     case caret
 }
 
-/// 메뉴 막대 아이콘과 캐럿 옆 표시의 그림. 대기 중에는 마이크 기호, 받아적는 중에는 말소리 크기에 맞춰 움직이는 막대.
+/// 메뉴 막대 아이콘과 캐럿 옆 표시의 그림. 대기 중에는 Talkeys 로고, 받아적는 중에는 말소리 크기에 맞춰 움직이는 막대.
 enum MenuBarIcon {
+    /// Talkeys 로고 (비스듬한 음성 파형 네 줄, docs/brand/talkeys-logo.svg). 16×16 격자의 시작점과 끝점.
+    private static let logoStrokes: [(CGPoint, CGPoint)] = [
+        (CGPoint(x: 2.5, y: 6.5), CGPoint(x: 6.5, y: 2.5)),
+        (CGPoint(x: 3, y: 11), CGPoint(x: 11, y: 3)),
+        (CGPoint(x: 8.5, y: 10.5), CGPoint(x: 10.5, y: 8.5)),
+        (CGPoint(x: 10, y: 14), CGPoint(x: 14, y: 10)),
+    ]
+
+    /// 메뉴 막대용 로고. 시스템이 메뉴 막대 색에 맞춰 칠하는 템플릿 이미지다. 준비 중에는 흐리게 그린다.
+    static func logo(dimmed: Bool = false) -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: true) { rect in
+            let unit = rect.width / 16
+            NSColor.black.withAlphaComponent(dimmed ? 0.45 : 1).setStroke()
+            for (start, end) in logoStrokes {
+                let path = NSBezierPath()
+                path.move(to: CGPoint(x: start.x * unit, y: start.y * unit))
+                path.line(to: CGPoint(x: end.x * unit, y: end.y * unit))
+                path.lineWidth = 1.5 * unit
+                path.lineCapStyle = .round
+                path.stroke()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Talkeys"
+        return image
+    }
+
     static func symbol(_ name: String) -> NSImage? {
         let image = NSImage(systemSymbolName: name, accessibilityDescription: "Talkeys")
         image?.isTemplate = true

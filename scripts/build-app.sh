@@ -16,6 +16,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 rm -rf "$APP/Contents/Resources"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/Sounds/*.wav "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 # 배포용 Developer ID가 있으면 그걸로 서명하고(공증에 필요한 hardened runtime 포함), 없으면 Apple Development,
 # 그것도 없으면 임시 서명한다. 임시 서명은 빌드할 때마다 손쉬운 사용 권한이 풀린다.
 IDENTITIES=$(security find-identity -v -p codesigning)

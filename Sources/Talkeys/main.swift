@@ -579,7 +579,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if state == .listening {
             button?.image = MenuBarIcon.listening(level: 0, time: CACurrentMediaTime(), style: indicatorStyle, placement: .menuBar)
         } else {
-            button?.image = MenuBarIcon.symbol(symbolName)
+            switch state {
+            case .idle: button?.image = MenuBarIcon.logo()
+            case .preparing, .starting: button?.image = MenuBarIcon.logo(dimmed: true)
+            default: button?.image = MenuBarIcon.symbol(symbolName)
+            }
         }
 
         // 화면 아래 표시는 실패했을 때만 쓴다. 받아적는 중에는 메뉴 막대 아이콘, 캐럿 옆 표시, 효과음으로 알린다.
