@@ -91,4 +91,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create $env:GITHUB_REF_NAME dist/* --title "Talkeys for Windows ${{ steps.version.outputs.version }}" --notes "Windows 버전 (미리보기). Talkeys-Setup을 받아 실행하세요." --prerelease --latest=false
+        run: gh release create $env:GITHUB_REF_NAME dist/* --title "Talkeys for Windows ${{ steps.version.outputs.version }}" --notes "Talkeys 첫 윈도우 버전입니다. Talkeys-Setup을 받아 실행하고, 글을 쓸 칸에서 Ctrl을 두 번 누른 뒤 말하세요. 코드 서명이 아직 없어 경고가 뜨면 추가 정보 > 실행을 누르세요.`n`nFirst Windows release. Run Talkeys-Setup, click into a text field, double-tap Ctrl, and talk. It is not code-signed yet; if Windows warns you, click More info > Run anyway." --latest=false

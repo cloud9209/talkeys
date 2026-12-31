@@ -4,7 +4,7 @@
 
 # Talkeys
 
-**Talk, and it types where your cursor is.** A free Mac menu bar app for typing with your voice.
+**Talk, and it types where your cursor is.** A free app for typing with your voice, on Mac and Windows.
 
 - **Double-tap ⌘** and start talking. Your words appear right in the text field where your cursor is. Double-tap ⌘ again or press esc to stop.
 - Works anywhere you can type: notes, messengers, browsers, the terminal, AI chats, and more.
@@ -21,6 +21,18 @@
 5. The first time, Talkeys downloads a speech model (about 570MB). Click the menu bar icon to see the progress at the top of the menu.
 
 **Requirements**: a Mac with Apple Silicon (M1 or later), macOS 26 or later.
+
+## Install on Windows
+
+1. Download and run [Talkeys-Setup-0.1.0.exe](https://github.com/cloud9209/talkeys/releases/download/win-v0.1.0/Talkeys-Setup-0.1.0.exe). No administrator rights needed.
+   - It isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info > Run anyway**.
+2. The Talkeys icon appears in the notification area at the bottom right of the taskbar. If you don't see it, look under **^**.
+3. The first time, Talkeys downloads a speech model (about 470MB). Hover over the icon to see the progress.
+4. Click into a text field, **double-tap Ctrl**, and start talking. Double-tap Ctrl again or press Esc to stop.
+
+Right-click the icon to change the shortcut (double-tap Ctrl, Alt, or Shift), Light Mode, and Start with Windows. The Windows version doesn't update itself yet. It can't type into apps running as administrator.
+
+**Requirements**: 64-bit Windows 10 or 11. Runs on the CPU; no graphics card needed.
 
 ## Settings
 
