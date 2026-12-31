@@ -14,9 +14,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let indicator = DictationIndicator()
     private let stateMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private lazy var lightDictationMenuItem = NSMenuItem(
+        title: L("가볍게 받아적기 (말이 끊길 때만 적기)"), action: #selector(toggleLightDictation), keyEquivalent: "")
     private let toggleMenuItem = NSMenuItem(title: "", action: #selector(toggleDictation), keyEquivalent: "")
-    private var shutdownDelayMenuItems: [ServerShutdownDelay: NSMenuItem] = [:]
-    private var interimMenuItems: [InterimTranscription: NSMenuItem] = [:]
     /// 마이크 목록. 열 때마다 연결된 장치를 다시 읽는다.
     private let microphoneMenu = NSMenu()
     private var indicatorStyle = IndicatorStyle.saved
@@ -118,35 +118,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let styleItem = NSMenuItem(title: L("받아적는 중 표시 색"), action: nil, keyEquivalent: "")
         styleItem.submenu = styleMenu
         menu.addItem(styleItem)
-
-        // 2026-12-31 엔진을 Cohere Nano 하나로 고정해서 엔진 고르기는 없다. 받아적기 동작 설정만 남는다.
-        let engineMenu = NSMenu()
-        let shutdownHeader = NSMenuItem(title: L("쓰지 않을 때 모델 내려놓기"), action: nil, keyEquivalent: "")
-        shutdownHeader.isEnabled = false
-        engineMenu.addItem(shutdownHeader)
-        for delay in ServerShutdownDelay.allCases {
-            let item = NSMenuItem(title: delay.menuTitle, action: #selector(selectShutdownDelay(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = delay.rawValue
-            item.state = delay == ServerShutdownDelay.saved ? .on : .off
-            engineMenu.addItem(item)
-            shutdownDelayMenuItems[delay] = item
-        }
-        engineMenu.addItem(.separator())
-        let interimHeader = NSMenuItem(title: L("말하는 도중 글자 보기"), action: nil, keyEquivalent: "")
-        interimHeader.isEnabled = false
-        engineMenu.addItem(interimHeader)
-        for mode in InterimTranscription.allCases {
-            let item = NSMenuItem(title: mode.menuTitle, action: #selector(selectInterimTranscription(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = mode.rawValue
-            item.state = mode == InterimTranscription.saved ? .on : .off
-            engineMenu.addItem(item)
-            interimMenuItems[mode] = item
-        }
-        let engineItem = NSMenuItem(title: L("받아적기 설정"), action: nil, keyEquivalent: "")
-        engineItem.submenu = engineMenu
-        menu.addItem(engineItem)
+        lightDictationMenuItem.target = self
+        lightDictationMenuItem.state = LightDictation.isOn ? .on : .off
+        menu.addItem(lightDictationMenuItem)
 
         menu.addItem(.separator())
         let updateItem = NSMenuItem(title: L("업데이트 확인…"), action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
@@ -450,20 +424,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if menu === microphoneMenu { rebuildMicrophoneMenu() }
     }
 
-    @objc private func selectShutdownDelay(_ sender: NSMenuItem) {
-        guard let rawValue = sender.representedObject as? String,
-              let delay = ServerShutdownDelay(rawValue: rawValue) else { return }
-        UserDefaults.standard.set(delay.rawValue, forKey: ServerShutdownDelay.userDefaultsKey)
-        for (candidate, item) in shutdownDelayMenuItems { item.state = candidate == delay ? .on : .off }
-        AppLog.write("음성 서버 끄기 변경 \(delay.rawValue)")
-    }
-
-    @objc private func selectInterimTranscription(_ sender: NSMenuItem) {
-        guard let rawValue = sender.representedObject as? String,
-              let mode = InterimTranscription(rawValue: rawValue) else { return }
-        UserDefaults.standard.set(mode.rawValue, forKey: InterimTranscription.userDefaultsKey)
-        for (candidate, item) in interimMenuItems { item.state = candidate == mode ? .on : .off }
-        AppLog.write("말하는 도중 글자 보기 변경 \(mode.rawValue)")
+    @objc private func toggleLightDictation() {
+        LightDictation.isOn.toggle()
+        lightDictationMenuItem.state = LightDictation.isOn ? .on : .off
+        AppLog.write("가볍게 받아적기 \(LightDictation.isOn ? "켬" : "끔")")
     }
 
     // MARK: 상태 표시

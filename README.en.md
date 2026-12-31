@@ -27,7 +27,7 @@
 Change these from the menu bar icon.
 
 - **Shortcut**: pick ⌘ double-tap (default), ⌥ double-tap, ⌃ double-tap, ⌥V, or ⌃⌥V, or choose **Custom…** and press any key combination you like.
-- **Dictation Settings**: how long to keep the speech model in memory when idle, and whether to show text while you are still speaking.
+- **Light Mode**: types only after each pause, so your Mac does less work. Turn it on while screen recording or streaming. It is off by default, so text appears while you speak.
 - **Sound Effects**, **Listening Indicator Color**, and how soon the model is unloaded from memory when you're not using it.
 
 ## Updates

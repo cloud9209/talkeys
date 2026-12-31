@@ -17,15 +17,15 @@ final class CohereEngine: TranscriptionEngine {
         commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
 
     /// 새 소리가 이만큼 쌓이면 다시 전사한다. 2026-12-21 0.25초에서 늘렸다. 전사 한 번이 0.25초보다 오래 걸려
-    /// 말하는 동안 모델이 쉬지 않고 돌았고, Screedit 라이브 송출이 받아적는 동안 초당 30장에서 15장으로 밀렸다.
+    /// 말하는 동안 모델이 쉬지 않고 돌았고, 함께 돌던 화면 녹화 앱의 라이브 송출이 받아적는 동안 초당 30장에서 15장으로 밀렸다.
     private let minNewAudioSeconds = 0.7
     /// 목소리가 이만큼 끊기면 지금까지의 구간을 확정한다. 짧으면 문장 중간에 마침표가 찍힌다.
     private let pauseSeconds = 1.0
     /// 끊김 없이 이보다 길어지면 가장 조용한 지점에서 잘라 확정한다. 길수록 한 번 전사하는 시간이 늘어난다.
-    /// 2026-12-21 10초에서 줄였다 (도중 전사 한 번을 가볍게). 말이 끊길 때만 전사하는 세션은 구간마다 한 번만 전사하므로 `commitOnlyMaxSegmentSeconds`를 쓴다.
+    /// 2026-12-21 10초에서 줄였다 (도중 전사 한 번을 가볍게).
     private let maxSegmentSeconds = 6.0
-    /// 짧게 자르면 문장 중간에서 끊겨 정확도가 떨어지므로, 다시 전사하지 않는 세션에서는 길게 둔다.
-    private let commitOnlyMaxSegmentSeconds = 10.0
+    /// 가볍게 받아적기에서는 구간마다 한 번만 전사하므로, 문장 중간에서 끊기지 않게 길게 둔다.
+    private let lightMaxSegmentSeconds = 10.0
     /// 이 크기(RMS)보다 작으면 조용한 것으로 본다. 긴 구간을 자를 자리를 고를 때 쓴다.
     private let silenceLevel: Float = 0.01
     /// 구간 안의 목소리가 이보다 짧으면 보내지 않는다. 혼자 말한 '네'가 약 0.2초다.
@@ -89,14 +89,14 @@ final class CohereEngine: TranscriptionEngine {
         try? await readiness().value
     }
 
+    /// 받아적기가 끝나면 바로 모델을 내려놓아 메모리를 비운다. 다시 올리는 데 1초 안팎 걸린다.
+    /// 2026-12-31 시몬이 내려놓는 시간과 말하는 도중 글자 보기 설정을 없앴다("나머지 옵션은 필요 없잖아").
     private func scheduleShutdown() {
-        let delay = ServerShutdownDelay.saved
         serverLock.withLock {
             shutdownTask?.cancel()
             shutdownTask = Task { [weak self] in
-                if delay.seconds > 0 { try? await Task.sleep(for: .seconds(delay.seconds)) }
                 guard !Task.isCancelled else { return }
-                self?.stopServer(reason: "받아적기 끝나고 \(Int(delay.seconds))초 지남")
+                self?.stopServer(reason: "받아적기 끝남")
             }
         }
     }
@@ -190,10 +190,11 @@ final class CohereEngine: TranscriptionEngine {
         let paddingBefore = Int(paddingBeforeSeconds * Double(sampleRate))
         let paddingAfter = Int(paddingAfterSeconds * Double(sampleRate))
 
+
         // 가볍게 받아적는 세션인지는 시작할 때 한 번 정한다.
-        let commitOnly = InterimTranscription.saved.skipsInterim()
+        let commitOnly = LightDictation.isOn
         if commitOnly { AppLog.write("\(displayName) 가볍게 받아적기 (말이 끊길 때만 전사)") }
-        let maxSegmentSeconds = commitOnly ? commitOnlyMaxSegmentSeconds : self.maxSegmentSeconds
+        let maxSegmentSeconds = commitOnly ? lightMaxSegmentSeconds : self.maxSegmentSeconds
 
         var committedText = ""
         /// 아직 확정하지 않은 구간이 시작되는 위치.
@@ -408,81 +409,13 @@ final class CohereEngine: TranscriptionEngine {
     }
 }
 
-/// 받아적기가 끝난 뒤 음성 서버를 끄기까지 기다리는 시간. 메뉴에서 고르고 다음 실행 때도 유지한다.
-/// 서버를 끄면 모델이 쓰던 메모리가 비워지고, 다시 켤 때 첫 글자가 2~4초 늦게 나온다.
-enum ServerShutdownDelay: String, CaseIterable {
-    case immediately
-    case oneMinute
-    case fiveMinutes
-
-    static let userDefaultsKey = "serverShutdownDelay"
-
-    /// 2026-12-02 시몬이 "안 쓸 때 서버 당연히 꺼야지. 실행 시켰을 때만 하면 되잖아"라고 해서 바로 끄는 것을 기본으로 한다.
-    static var saved: ServerShutdownDelay {
-        UserDefaults.standard.string(forKey: userDefaultsKey).flatMap(ServerShutdownDelay.init(rawValue:)) ?? .immediately
-    }
-
-    var seconds: Double {
-        switch self {
-        case .immediately: return 0
-        case .oneMinute: return 60
-        case .fiveMinutes: return 300
-        }
-    }
-
-    var menuTitle: String {
-        switch self {
-        case .immediately: return L("받아적기 끝나면 바로")
-        case .oneMinute: return L("1분 뒤")
-        case .fiveMinutes: return L("5분 뒤")
-        }
-    }
-}
-
-/// 말하는 도중에 글자를 보여 줄지. 메뉴에서 고르고 다음 실행 때도 유지한다.
-/// 도중 글자를 보여 주려면 확정하지 않은 구간을 계속 다시 전사해야 해서 GPU와 CPU를 많이 쓴다.
-enum InterimTranscription: String, CaseIterable {
-    case always
-    case whileRecordingOff
-    case never
-
-    static let userDefaultsKey = "interimTranscription"
-
-    /// 2026-12-21 Screedit 라이브 송출이 받아적는 동안 밀려서, 촬영 중에는 말이 끊길 때만 전사하는 것을 기본으로 한다.
-    static var saved: InterimTranscription {
-        UserDefaults.standard.string(forKey: userDefaultsKey).flatMap(InterimTranscription.init(rawValue:)) ?? .whileRecordingOff
-    }
-
-    var menuTitle: String {
-        switch self {
-        case .always: return L("항상 보기")
-        case .whileRecordingOff: return L("Screedit 촬영 중에는 말이 끊길 때만")
-        case .never: return L("항상 말이 끊길 때만 (가장 가볍다)")
-        }
-    }
-
-    /// 이번 받아적기에서 도중 전사를 건너뛸지.
-    func skipsInterim() -> Bool {
-        switch self {
-        case .always: return false
-        case .never: return true
-        case .whileRecordingOff: return Self.isScreeditRecording()
-        }
-    }
-
-    /// Screedit 녹화기가 촬영 폴더에 쓰고 있는지 (촬영 전 카메라 미리보기는 `--out`이 없어 해당하지 않는다).
-    static func isScreeditRecording() -> Bool {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-        process.arguments = ["-f", "reel-recorder.* --out "]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        } catch {
-            return false
-        }
+/// 가볍게 받아적기. 켜면 말이 끊길 때만 전사해서 GPU를 적게 쓴다(말하는 도중의 글자는 보이지 않는다).
+/// 화면 녹화나 라이브 송출처럼 GPU를 많이 쓰는 일과 함께 쓸 때 켠다. 기본은 꺼짐(말하는 도중에도 바로 적는다).
+/// 2026-12-31 시몬: 가볍게 만드는 옵션은 좋지만 특정 제품을 언급하지 말 것.
+enum LightDictation {
+    static let userDefaultsKey = "lightDictation"
+    static var isOn: Bool {
+        get { UserDefaults.standard.bool(forKey: userDefaultsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: userDefaultsKey) }
     }
 }
