@@ -1,6 +1,6 @@
 ; Talkeys Windows 설치 파일. 관리자 권한 없이 사용자 폴더에 설치한다.
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.1.2"
 #endif
 
 [Setup]

@@ -23,7 +23,7 @@
 
 ## 윈도우에서 설치
 
-1. [Talkeys-Setup-0.1.1.exe](https://github.com/cloud9209/talkeys/releases/download/win-v0.1.1/Talkeys-Setup-0.1.1.exe)를 받아 실행합니다. 관리자 권한 없이 설치됩니다.
+1. [Talkeys-Setup-0.1.2.exe](https://github.com/cloud9209/talkeys/releases/download/win-v0.1.2/Talkeys-Setup-0.1.2.exe)를 받아 실행합니다. 관리자 권한 없이 설치됩니다.
    - 아직 코드 서명이 없어서 "Windows의 PC 보호" 창이 뜰 수 있습니다. **추가 정보 > 실행**을 누르세요.
 2. 작업 표시줄 오른쪽 아래 알림 영역에 Talkeys 아이콘이 생깁니다. 안 보이면 **^** 안을 보세요.
 3. 처음 한 번 음성 모델(약 470MB)을 내려받습니다. 아이콘에 마우스를 올리면 진행 상황이 보입니다.

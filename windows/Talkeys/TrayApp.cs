@@ -55,6 +55,7 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(lightItem);
         menu.Items.Add(startupItem);
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem($"Talkeys {Updater.Current}") { Enabled = false });
         menu.Items.Add(S.CheckForUpdates, null, (_, _) => _ = CheckForUpdatesAsync(manual: true));
         menu.Items.Add(S.OpenLog, null, (_, _) => Open(Log.Path));
         menu.Items.Add(S.Website, null, (_, _) => Open("https://github.com/cloud9209/talkeys"));
