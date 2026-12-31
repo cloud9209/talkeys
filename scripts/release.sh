@@ -56,5 +56,7 @@ echo "ready $DMG, dist/appcast.xml"
 if [ "${1:-}" = "--publish" ]; then
     NOTES="${RELEASE_NOTES:-Talkeys $VERSION}"
     git push -q origin HEAD
-    gh release create "v$VERSION" "$DMG" dist/appcast.xml --target "$(git rev-parse HEAD)" --title "Talkeys $VERSION" --notes "$NOTES"
+    # README의 맥 다운로드 버튼은 releases/latest/download/Talkeys.dmg를 가리킨다. 버전 없는 이름으로도 같이 올린다.
+    cp "$DMG" dist/Talkeys.dmg
+    gh release create "v$VERSION" "$DMG" dist/Talkeys.dmg dist/appcast.xml --target "$(git rev-parse HEAD)" --title "Talkeys $VERSION" --notes "$NOTES"
 fi

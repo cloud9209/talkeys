@@ -6,15 +6,23 @@
 
 **Talk, and it types where your cursor is.** A free app for typing with your voice, on Mac and Windows.
 
-- **Double-tap ⌘** and start talking. Your words appear right in the text field where your cursor is. Double-tap ⌘ again or press esc to stop.
+<p align="center">
+  <a href="https://github.com/cloud9209/talkeys/releases/latest/download/Talkeys.dmg"><img src="docs/brand/download-mac-en.svg" alt="Download for Mac" height="52"></a>
+  &nbsp;
+  <a href="https://github.com/cloud9209/talkeys/releases/download/win-v0.1.2/Talkeys-Setup-0.1.2.exe"><img src="docs/brand/download-windows-en.svg" alt="Download for Windows" height="52"></a>
+  <br>
+  <sub>Mac: Apple Silicon, macOS 26 or later · Windows: 64-bit Windows 10/11</sub>
+</p>
+
+- **Double-tap ⌘** (**Ctrl** on Windows) and start talking. Your words appear right in the text field where your cursor is. Double-tap again or press esc to stop.
 - Works anywhere you can type: notes, messengers, browsers, the terminal, AI chats, and more.
-- **Speech recognition runs only on this Mac.** Your voice and text never leave it. Talkeys uses the internet only to download the speech model the first time.
+- **Speech recognition runs only on your computer.** Your voice and text never leave it. Talkeys uses the internet only to download the speech model the first time.
 - Built for Korean first, and also transcribes English and the other languages Cohere Transcribe 2 supports (14 in total).
 - The app follows your Mac's language: Korean if Korean is your preferred language, English otherwise.
 
-## Install
+## Install on Mac
 
-1. Download `Talkeys-<version>.dmg` from [Releases](../../releases/latest), open it, and drag Talkeys into your Applications folder.
+1. Click **Download for Mac** above to get [Talkeys.dmg](https://github.com/cloud9209/talkeys/releases/latest/download/Talkeys.dmg), open it, and drag Talkeys into your Applications folder.
 2. Open Talkeys. The Talkeys icon (four slanted lines) appears in the menu bar.
 3. Allow **Accessibility**: in System Settings > Privacy & Security > Accessibility, turn on Talkeys. Talkeys needs this to type into other apps and to catch the shortcut.
 4. Allow **Microphone**: you'll be asked the first time you dictate.
@@ -48,7 +56,7 @@ Talkeys checks for a new version once a day. When one is available, it downloads
 
 ## Privacy
 
-- Your voice is turned into text only by the model on this Mac. Nothing is sent to a server.
+- Your voice is turned into text only by the model on your computer. Nothing is sent to a server.
 - To help track down problems, Talkeys keeps the audio of your last dictation at `~/Library/Caches/Talkeys/last-session.wav` and an activity log at `~/Library/Logs/Talkeys.log`. Both are overwritten by the next dictation.
 
 ## License

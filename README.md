@@ -6,14 +6,22 @@
 
 **말하면, 커서 자리에 바로 적힙니다.** 타이핑 대신 말로 입력하는 무료 앱입니다. 맥과 윈도우에서 씁니다.
 
-- **⌘ 두 번**을 톡톡 누르고 말하면, 지금 커서가 있는 입력창에 글자가 바로 적힙니다. 다시 ⌘ 두 번이나 esc를 누르면 끝납니다.
+<p align="center">
+  <a href="https://github.com/cloud9209/talkeys/releases/latest/download/Talkeys.dmg"><img src="docs/brand/download-mac-ko.svg" alt="macOS 다운로드" height="52"></a>
+  &nbsp;
+  <a href="https://github.com/cloud9209/talkeys/releases/download/win-v0.1.2/Talkeys-Setup-0.1.2.exe"><img src="docs/brand/download-windows-ko.svg" alt="Windows 다운로드" height="52"></a>
+  <br>
+  <sub>맥: Apple Silicon, macOS 26 이상 · 윈도우: 64비트 Windows 10/11</sub>
+</p>
+
+- **⌘ 두 번**(윈도우는 **Ctrl 두 번**)을 톡톡 누르고 말하면, 지금 커서가 있는 입력창에 글자가 바로 적힙니다. 한 번 더 두 번 누르거나 esc를 누르면 끝납니다.
 - 메모장, 메신저, 브라우저, 터미널, AI 채팅창 등 글자를 입력할 수 있는 곳이면 어디서든 됩니다.
-- **음성 인식은 이 맥 안에서만** 일어납니다. 소리와 글자는 밖으로 나가지 않고, 인터넷은 처음 모델을 받을 때만 씁니다.
+- **음성 인식은 내 컴퓨터 안에서만** 일어납니다. 소리와 글자는 밖으로 나가지 않고, 인터넷은 처음 모델을 받을 때만 씁니다.
 - 한국어에 맞춰 만들었고, 영어 등 Cohere Transcribe 2가 지원하는 14개 언어도 받아적습니다.
 
-## 설치
+## 맥에서 설치
 
-1. [Releases](../../releases/latest)에서 `Talkeys-<버전>.dmg`를 받아 열고, Talkeys를 응용 프로그램 폴더로 끌어 넣습니다.
+1. 위의 **macOS 다운로드**를 눌러 [Talkeys.dmg](https://github.com/cloud9209/talkeys/releases/latest/download/Talkeys.dmg)를 받아 열고, Talkeys를 응용 프로그램 폴더로 끌어 넣습니다.
 2. Talkeys를 실행하면 메뉴 막대에 Talkeys 아이콘(비스듬한 줄 네 개)이 생깁니다.
 3. **손쉬운 사용** 허용: 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 Talkeys를 켭니다. 다른 앱의 입력창에 글자를 넣고 단축키를 받는 데 필요합니다.
 4. **마이크** 허용: 처음 받아적을 때 묻습니다.
@@ -47,7 +55,7 @@
 
 ## 개인정보
 
-- 소리는 이 맥 안의 모델로만 글자로 바꿉니다. 서버로 보내지 않습니다.
+- 소리는 내 컴퓨터 안의 모델로만 글자로 바꿉니다. 서버로 보내지 않습니다.
 - 문제를 찾을 수 있도록 마지막 받아적기 소리 한 개를 `~/Library/Caches/Talkeys/last-session.wav`에, 동작 기록을 `~/Library/Logs/Talkeys.log`에 남깁니다. 다음 받아적기 때 덮어씁니다.
 
 ## 라이선스
