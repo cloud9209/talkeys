@@ -55,5 +55,6 @@ echo "ready $DMG, dist/appcast.xml"
 
 if [ "${1:-}" = "--publish" ]; then
     NOTES="${RELEASE_NOTES:-Talkeys $VERSION}"
-    gh release create "v$VERSION" "$DMG" dist/appcast.xml --title "Talkeys $VERSION" --notes "$NOTES"
+    git push -q origin HEAD
+    gh release create "v$VERSION" "$DMG" dist/appcast.xml --target "$(git rev-parse HEAD)" --title "Talkeys $VERSION" --notes "$NOTES"
 fi
