@@ -1,0 +1,84 @@
+/* Talkeys English strings. Key = Korean text used in the code (see Sources/Talkeys/Localization.swift). */
+
+/* Menu bar */
+"Talkeys에 오신 것을 환영합니다" = "Welcome to Talkeys";
+"%1$@ 누르고 말하면, 지금 커서가 있는 입력창에 바로 적힙니다. 다시 %1$@ 누르거나 esc를 누르면 끝납니다.\n\n다른 앱의 입력창에 글자를 넣으려면 두 가지 허용이 필요합니다.\n· 손쉬운 사용: 다음 창에서 시스템 설정을 열어 Talkeys를 켜 주세요.\n· 마이크: 처음 받아적을 때 묻습니다.\n\n음성 인식은 이 맥 안에서만 일어나고, 소리는 밖으로 나가지 않습니다. 처음 한 번 음성 모델(약 570MB)을 내려받습니다. 진행 상황은 메뉴 막대 아이콘에서 볼 수 있습니다.\n\n단축키와 엔진은 메뉴 막대 아이콘에서 바꿀 수 있습니다." = "Talk, and it types where your cursor is.\n\nPress your shortcut (%1$@) and start talking. Press it again or hit esc to stop.\n\nTo type into other apps, Talkeys needs two permissions.\n· Accessibility: open System Settings from the next window and turn on Talkeys.\n· Microphone: you'll be asked the first time you dictate.\n\nSpeech recognition runs only on this Mac. Your voice never leaves it. The first time, Talkeys downloads a speech model (about 570MB). You can see the progress in the menu bar icon.\n\nChange the shortcut and engine anytime from the menu bar icon.";
+"시작하기" = "Get Started";
+"단축키" = "Shortcut";
+"마이크" = "Microphone";
+"크기" = "Volume";
+"효과음" = "Sound Effects";
+"받아적는 중 표시 색" = "Listening Indicator Color";
+"쓰지 않을 때 음성 서버 끄기 (Qwen, Cohere)" = "Unload Speech Model When Idle (Qwen, Cohere)";
+"말하는 도중 글자 보기 (Qwen, Cohere)" = "Show Text While Speaking (Qwen, Cohere)";
+"엔진" = "Engine";
+"Talkeys 종료" = "Quit Talkeys";
+"%@ - brew install speech 필요" = "%@ - requires brew install speech";
+"%@ 모델 내려받는 중" = "Downloading %@ model";
+"%@ 모델 내려받는 중 %ld%%" = "Downloading %@ model %ld%%";
+"모델을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요" = "Couldn't download the model. Check your internet connection.";
+/* State */
+"엔진 준비 중" = "Preparing engine";
+"대기 중" = "Ready";
+"시작하는 중" = "Starting";
+"받아적는 중" = "Listening";
+"마무리하는 중" = "Finishing";
+"받아적기 시작 (%@)" = "Start Dictation (%@)";
+"받아적기 끝내기 (esc 또는 %@)" = "Stop Dictation (esc or %@)";
+"Talkeys 받아적는 중" = "Talkeys is listening";
+/* Shortcut */
+"%@ 두 번" = "%@ double-tap";
+"%@ (기본)" = "%@ (Default)";
+"직접 지정…" = "Custom…";
+"받아적는 중에는 esc로도 끝낼 수 있습니다" = "While listening, esc also stops dictation";
+"받아적기 단축키 지정" = "Set Dictation Shortcut";
+"새 단축키를 누르세요.\n⌘, ⌃, ⌥ 가운데 하나 이상과 키 하나를 함께 누릅니다. esc를 누르면 취소합니다." = "Press the new shortcut.\nHold ⌘, ⌃, or ⌥ and press a key. Press esc to cancel.";
+"⌘, ⌃, ⌥ 가운데 하나 이상을 함께 눌러 주세요.\nesc를 누르면 취소합니다." = "Include at least one of ⌘, ⌃, or ⌥.\nPress esc to cancel.";
+/* Microphone */
+"알 수 없음" = "Unknown";
+"시스템 기본 (지금 %@)" = "System Default (currently %@)";
+"%@ (연결 안 됨, 지금은 시스템 기본 사용)" = "%@ (not connected, using System Default)";
+/* Engines */
+"Qwen3-ASR 1.7B (정확, 메모리 약 2.5~3GB)" = "Qwen3-ASR 1.7B (accurate, about 2.5–3GB memory)";
+"Qwen3-ASR 0.6B (가벼움, 메모리 약 0.85GB)" = "Qwen3-ASR 0.6B (light, about 0.85GB memory)";
+"Cohere Transcribe 2 2B (더 정확, 메모리 약 3GB)" = "Cohere Transcribe 2 2B (more accurate, about 3GB memory)";
+"Cohere Transcribe 2 Nano (기본, 가벼움, 메모리 약 1GB)" = "Cohere Transcribe 2 Nano (default, light, about 1GB memory)";
+"Apple 내장 (SpeechTranscriber)" = "Apple Built-in (SpeechTranscriber)";
+"받아적기 끝나면 바로" = "Right after dictation";
+"1분 뒤" = "After 1 minute";
+"5분 뒤" = "After 5 minutes";
+"항상 보기" = "Always";
+"Screedit 촬영 중에는 말이 끊길 때만" = "Only at pauses while Screedit is recording";
+"항상 말이 끊길 때만 (가장 가볍다)" = "Only at pauses (lightest)";
+/* Indicator color */
+"단색" = "Monochrome";
+"시스템 강조색" = "System Accent Color";
+"그라데이션" = "Gradient";
+/* Sounds */
+"마림바" = "Marimba";
+"유리 종" = "Glass Bell";
+"물방울" = "Bubble";
+"화음" = "Chord";
+"톡" = "Tap";
+"이전 소리" = "Classic";
+"소리 없음" = "None";
+"작게" = "Quiet";
+"보통" = "Normal";
+"크게" = "Loud";
+/* Errors */
+"엔진 준비 실패. %@" = "Couldn't prepare the engine. %@";
+"손쉬운 사용 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요." = "Talkeys needs Accessibility access. Allow it in System Settings, then try again.";
+"마이크 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요." = "Talkeys needs microphone access. Allow it in System Settings, then try again.";
+"받아적기를 시작하지 못했습니다. %@" = "Couldn't start dictation. %@";
+"brew install speech로 설치합니다" = "Install it with brew install speech.";
+"음성 서버 실행 파일이 없습니다 (%@). %@" = "Speech server not found (%@). %@";
+"음성 서버가 시작되지 않았습니다" = "The speech server didn't start";
+"음성 서버 응답을 읽을 수 없습니다. %@" = "Couldn't read the speech server's response. %@";
+"마이크 권한이 없습니다" = "No microphone access";
+"쓸 수 있는 마이크가 없습니다" = "No microphone available";
+"마이크 %@를 쓸 수 없습니다 (%@)" = "Can't use microphone %@ (%@)";
+"입력으로 추가할 수 없음" = "couldn't add it as an input";
+"소리를 받을 수 없음" = "no audio coming in";
+"이 맥에서 지원하지 않는 언어입니다 (%@)" = "This language isn't supported on this Mac (%@)";
+"엔진이 받을 수 있는 오디오 형식을 찾지 못했습니다" = "Couldn't find an audio format the engine accepts";
+"엔진이 아직 준비되지 않았습니다" = "The engine isn't ready yet";

@@ -17,9 +17,9 @@ enum IndicatorStyle: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .monochrome: return "단색"
-        case .accent: return "시스템 강조색"
-        case .gradient: return "그라데이션"
+        case .monochrome: return L("단색")
+        case .accent: return L("시스템 강조색")
+        case .gradient: return L("그라데이션")
         }
     }
 }
@@ -95,7 +95,7 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = isTemplate
-        image.accessibilityDescription = "Talkeys 받아적는 중"
+        image.accessibilityDescription = L("Talkeys 받아적는 중")
         return image
     }
 

@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/brand/talkeys-app-icon.png" width="128" alt="Talkeys"></p>
 
+<p align="center"><a href="README.en.md">English</a> | <b>한국어</b></p>
+
 # Talkeys
 
 **말하면, 커서 자리에 바로 적힙니다.** 타이핑 대신 말로 입력하는 무료 맥 메뉴 막대 앱입니다.
@@ -86,3 +88,7 @@ say -v Yuna -o /tmp/ko.wav --data-format=LEI16@16000 "오늘 회의에서 정리
 받아적기를 켜고 끌 때 나는 소리 묶음은 메뉴의 효과음에서 고른다. 기본값은 마림바다(2026-12-02 만든 사람이 여섯 가지를 들어 보고 정함). 소리 파일은 `scripts/make-sounds.py`로 만든다. 시작음은 마이크가 켜지기 직전에 울리므로 0.35초 안에 끝내고, 앱은 시작음 길이만큼 마이크 소리를 버린다.
 
 `tools/latency-probe/probe.swift`는 엔진 설정별 반응 속도를 재는 측정 프로그램이다.
+
+### 화면 문구와 영어
+
+화면에 보이는 문구는 코드에 한국어로 쓰고 `L("…")`로 감싼다(`Sources/Talkeys/Localization.swift`). 한국어 문장이 그대로 키이고, 영어는 `Resources/en.lproj/Localizable.strings`에 있다. 값이 들어가는 문구는 `L("%@ 모델 내려받는 중 %ld%%", name, percent)`처럼 서식 문자열로 쓴다. 맥의 첫 번째 선호 언어가 한국어면 한국어, 아니면 영어가 보인다(`CFBundleDevelopmentRegion`이 `en`). 로그와 UserDefaults 값은 옮기지 않는다. 문구를 새로 넣으면 영어 번역도 같이 넣는다.

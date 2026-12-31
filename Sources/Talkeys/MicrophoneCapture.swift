@@ -8,9 +8,9 @@ enum MicrophoneCaptureError: Error, CustomStringConvertible {
 
     var description: String {
         switch self {
-        case .permissionDenied: return "마이크 권한이 없습니다"
-        case .noMicrophone: return "쓸 수 있는 마이크가 없습니다"
-        case .cannotUseMicrophone(let name, let reason): return "마이크 \(name)를 쓸 수 없습니다 (\(reason))"
+        case .permissionDenied: return L("마이크 권한이 없습니다")
+        case .noMicrophone: return L("쓸 수 있는 마이크가 없습니다")
+        case .cannotUseMicrophone(let name, let reason): return L("마이크 %@를 쓸 수 없습니다 (%@)", name, reason)
         }
     }
 }
@@ -71,7 +71,7 @@ final class MicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDel
             throw MicrophoneCaptureError.cannotUseMicrophone(captureDevice.localizedName, error.localizedDescription)
         }
         guard session.canAddInput(input) else {
-            throw MicrophoneCaptureError.cannotUseMicrophone(captureDevice.localizedName, "입력으로 추가할 수 없음")
+            throw MicrophoneCaptureError.cannotUseMicrophone(captureDevice.localizedName, L("입력으로 추가할 수 없음"))
         }
         session.addInput(input)
 
@@ -87,7 +87,7 @@ final class MicrophoneCapture: NSObject, AVCaptureAudioDataOutputSampleBufferDel
         ]
         output.setSampleBufferDelegate(self, queue: captureQueue)
         guard session.canAddOutput(output) else {
-            throw MicrophoneCaptureError.cannotUseMicrophone(captureDevice.localizedName, "소리를 받을 수 없음")
+            throw MicrophoneCaptureError.cannotUseMicrophone(captureDevice.localizedName, L("소리를 받을 수 없음"))
         }
         session.addOutput(output)
 

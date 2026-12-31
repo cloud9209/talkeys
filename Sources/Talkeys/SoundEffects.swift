@@ -20,13 +20,13 @@ enum SoundTheme: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .marimba: return "마림바"
-        case .glass: return "유리 종"
-        case .bubble: return "물방울"
-        case .chord: return "화음"
-        case .tap: return "톡"
-        case .classic: return "이전 소리"
-        case .none: return "소리 없음"
+        case .marimba: return L("마림바")
+        case .glass: return L("유리 종")
+        case .bubble: return L("물방울")
+        case .chord: return L("화음")
+        case .tap: return L("톡")
+        case .classic: return L("이전 소리")
+        case .none: return L("소리 없음")
         }
     }
 
@@ -50,9 +50,9 @@ enum SoundVolume: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .quiet: return "작게"
-        case .normal: return "보통"
-        case .loud: return "크게"
+        case .quiet: return L("작게")
+        case .normal: return L("보통")
+        case .loud: return L("크게")
         }
     }
 

@@ -57,7 +57,7 @@ enum ActivationShortcut: Equatable {
     var label: String {
         switch self {
         case .doubleTap(let modifier):
-            return "\(modifier.symbol) 두 번"
+            return L("%@ 두 번", modifier.symbol)
         case .keyCombo(_, let modifiers, let keyName):
             return Self.modifierSymbols(modifiers) + keyName
         }
@@ -118,7 +118,7 @@ final class ShortcutRecorderWindow: NSObject, NSWindowDelegate {
             contentRect: NSRect(x: 0, y: 0, width: 380, height: 130),
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init()
-        window.title = "받아적기 단축키 지정"
+        window.title = L("받아적기 단축키 지정")
         window.isReleasedWhenClosed = false
         window.delegate = self
 
@@ -131,7 +131,7 @@ final class ShortcutRecorderWindow: NSObject, NSWindowDelegate {
     }
 
     func show() {
-        showMessage("새 단축키를 누르세요.\n⌘, ⌃, ⌥ 가운데 하나 이상과 키 하나를 함께 누릅니다. esc를 누르면 취소합니다.")
+        showMessage(L("새 단축키를 누르세요.\n⌘, ⌃, ⌥ 가운데 하나 이상과 키 하나를 함께 누릅니다. esc를 누르면 취소합니다."))
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             self?.handle(event)
             return nil
@@ -154,7 +154,7 @@ final class ShortcutRecorderWindow: NSObject, NSWindowDelegate {
         let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let hasMainModifier = !flags.intersection([.command, .control, .option]).isEmpty
         guard hasMainModifier || Self.functionKeyCodes.contains(Int(event.keyCode)) else {
-            showMessage("⌘, ⌃, ⌥ 가운데 하나 이상을 함께 눌러 주세요.\nesc를 누르면 취소합니다.")
+            showMessage(L("⌘, ⌃, ⌥ 가운데 하나 이상을 함께 눌러 주세요.\nesc를 누르면 취소합니다."))
             return
         }
         var modifiers: UInt32 = 0

@@ -25,7 +25,7 @@ final class LocalServerEngine: TranscriptionEngine {
             Backend(executablePath: "/opt/homebrew/bin/speech-server",
                     arguments: { ["--port", String($0)] },
                     port: 18923, modelName: modelName,
-                    installHint: "brew install speech로 설치합니다")
+                    installHint: L("brew install speech로 설치합니다"))
         }
 
         /// 앱 안에서 돌리므로 서버, 포트, 실행 파일이 없다.
@@ -565,9 +565,9 @@ enum LocalServerEngineError: Error, CustomStringConvertible {
 
     var description: String {
         switch self {
-        case .serverNotInstalled(let path, let hint): return "음성 서버 실행 파일이 없습니다 (\(path)). \(hint)"
-        case .serverDidNotStart: return "음성 서버가 시작되지 않았습니다"
-        case .unexpectedResponse(let body): return "음성 서버 응답을 읽을 수 없습니다. \(body)"
+        case .serverNotInstalled(let path, let hint): return L("음성 서버 실행 파일이 없습니다 (%@). %@", path, hint)
+        case .serverDidNotStart: return L("음성 서버가 시작되지 않았습니다")
+        case .unexpectedResponse(let body): return L("음성 서버 응답을 읽을 수 없습니다. %@", body)
         }
     }
 }
@@ -596,9 +596,9 @@ enum ServerShutdownDelay: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .immediately: return "받아적기 끝나면 바로"
-        case .oneMinute: return "1분 뒤"
-        case .fiveMinutes: return "5분 뒤"
+        case .immediately: return L("받아적기 끝나면 바로")
+        case .oneMinute: return L("1분 뒤")
+        case .fiveMinutes: return L("5분 뒤")
         }
     }
 }
@@ -619,9 +619,9 @@ enum InterimTranscription: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .always: return "항상 보기"
-        case .whileRecordingOff: return "Screedit 촬영 중에는 말이 끊길 때만"
-        case .never: return "항상 말이 끊길 때만 (가장 가볍다)"
+        case .always: return L("항상 보기")
+        case .whileRecordingOff: return L("Screedit 촬영 중에는 말이 끊길 때만")
+        case .never: return L("항상 말이 끊길 때만 (가장 가볍다)")
         }
     }
 

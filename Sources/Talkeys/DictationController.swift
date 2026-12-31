@@ -46,7 +46,7 @@ final class DictationController {
             isEnginePrepared = true
             state = .idle
         } catch {
-            state = .failed("엔진 준비 실패. \(error)")
+            state = .failed(L("엔진 준비 실패. %@", "\(error)"))
         }
     }
 
@@ -85,11 +85,11 @@ final class DictationController {
         let acceptAudioAfter = CACurrentMediaTime() + startSoundGuardSeconds
 
         guard FocusedTextInserter.hasAccessibilityPermission(promptIfMissing: true) else {
-            state = .failed("손쉬운 사용 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요.")
+            state = .failed(L("손쉬운 사용 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요."))
             return
         }
         guard await MicrophoneCapture.requestPermission() else {
-            state = .failed("마이크 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요.")
+            state = .failed(L("마이크 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요."))
             return
         }
 
@@ -127,7 +127,7 @@ final class DictationController {
         } catch {
             microphone.stop()
             await engine.finishSession()
-            state = .failed("받아적기를 시작하지 못했습니다. \(error)")
+            state = .failed(L("받아적기를 시작하지 못했습니다. %@", "\(error)"))
         }
     }
 

@@ -36,11 +36,11 @@ enum EngineKind: String, CaseIterable {
 
     var menuTitle: String {
         switch self {
-        case .qwen3: return "Qwen3-ASR 1.7B (정확, 메모리 약 2.5~3GB)"
-        case .qwen3Small: return "Qwen3-ASR 0.6B (가벼움, 메모리 약 0.85GB)"
-        case .cohere: return "Cohere Transcribe 2 2B (더 정확, 메모리 약 3GB)"
-        case .cohereNano: return "Cohere Transcribe 2 Nano (기본, 가벼움, 메모리 약 1GB)"
-        case .apple: return "Apple 내장 (SpeechTranscriber)"
+        case .qwen3: return L("Qwen3-ASR 1.7B (정확, 메모리 약 2.5~3GB)")
+        case .qwen3Small: return L("Qwen3-ASR 0.6B (가벼움, 메모리 약 0.85GB)")
+        case .cohere: return L("Cohere Transcribe 2 2B (더 정확, 메모리 약 3GB)")
+        case .cohereNano: return L("Cohere Transcribe 2 Nano (기본, 가벼움, 메모리 약 1GB)")
+        case .apple: return L("Apple 내장 (SpeechTranscriber)")
         }
     }
 
@@ -121,13 +121,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(toggleMenuItem)
         menu.addItem(.separator())
 
-        let shortcutItem = NSMenuItem(title: "단축키", action: nil, keyEquivalent: "")
+        let shortcutItem = NSMenuItem(title: L("단축키"), action: nil, keyEquivalent: "")
         shortcutItem.submenu = shortcutMenu
         menu.addItem(shortcutItem)
         rebuildShortcutMenu()
 
         microphoneMenu.delegate = self
-        let microphoneItem = NSMenuItem(title: "마이크", action: nil, keyEquivalent: "")
+        let microphoneItem = NSMenuItem(title: L("마이크"), action: nil, keyEquivalent: "")
         microphoneItem.submenu = microphoneMenu
         menu.addItem(microphoneItem)
         rebuildMicrophoneMenu()
@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             soundThemeMenuItems[theme] = item
         }
         soundMenu.addItem(.separator())
-        let volumeHeader = NSMenuItem(title: "크기", action: nil, keyEquivalent: "")
+        let volumeHeader = NSMenuItem(title: L("크기"), action: nil, keyEquivalent: "")
         volumeHeader.isEnabled = false
         soundMenu.addItem(volumeHeader)
         for volume in SoundVolume.allCases {
@@ -151,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             soundMenu.addItem(item)
             soundVolumeMenuItems[volume] = item
         }
-        let soundItem = NSMenuItem(title: "효과음", action: nil, keyEquivalent: "")
+        let soundItem = NSMenuItem(title: L("효과음"), action: nil, keyEquivalent: "")
         soundItem.submenu = soundMenu
         menu.addItem(soundItem)
         updateSoundMenuChecks()
@@ -165,13 +165,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             styleMenu.addItem(item)
             indicatorStyleMenuItems[style] = item
         }
-        let styleItem = NSMenuItem(title: "받아적는 중 표시 색", action: nil, keyEquivalent: "")
+        let styleItem = NSMenuItem(title: L("받아적는 중 표시 색"), action: nil, keyEquivalent: "")
         styleItem.submenu = styleMenu
         menu.addItem(styleItem)
 
         let engineMenu = NSMenu()
         for kind in EngineKind.allCases {
-            let title = kind.isAvailable ? kind.menuTitle : "\(kind.menuTitle) - brew install speech 필요"
+            let title = kind.isAvailable ? kind.menuTitle : L("%@ - brew install speech 필요", kind.menuTitle)
             let item = NSMenuItem(title: title, action: kind.isAvailable ? #selector(selectEngine(_:)) : nil, keyEquivalent: "")
             item.isEnabled = kind.isAvailable
             item.target = self
@@ -180,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             engineMenuItems[kind] = item
         }
         engineMenu.addItem(.separator())
-        let shutdownHeader = NSMenuItem(title: "쓰지 않을 때 음성 서버 끄기 (Qwen, Cohere)", action: nil, keyEquivalent: "")
+        let shutdownHeader = NSMenuItem(title: L("쓰지 않을 때 음성 서버 끄기 (Qwen, Cohere)"), action: nil, keyEquivalent: "")
         shutdownHeader.isEnabled = false
         engineMenu.addItem(shutdownHeader)
         for delay in ServerShutdownDelay.allCases {
@@ -192,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             shutdownDelayMenuItems[delay] = item
         }
         engineMenu.addItem(.separator())
-        let interimHeader = NSMenuItem(title: "말하는 도중 글자 보기 (Qwen, Cohere)", action: nil, keyEquivalent: "")
+        let interimHeader = NSMenuItem(title: L("말하는 도중 글자 보기 (Qwen, Cohere)"), action: nil, keyEquivalent: "")
         interimHeader.isEnabled = false
         engineMenu.addItem(interimHeader)
         for mode in InterimTranscription.allCases {
@@ -203,12 +203,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             engineMenu.addItem(item)
             interimMenuItems[mode] = item
         }
-        let engineItem = NSMenuItem(title: "엔진", action: nil, keyEquivalent: "")
+        let engineItem = NSMenuItem(title: L("엔진"), action: nil, keyEquivalent: "")
         engineItem.submenu = engineMenu
         menu.addItem(engineItem)
 
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Talkeys 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: L("Talkeys 종료"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
         self.statusItem = statusItem
 
@@ -228,9 +228,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !UserDefaults.standard.bool(forKey: Self.welcomeShownKey) else { return }
         UserDefaults.standard.set(true, forKey: Self.welcomeShownKey)
         let alert = NSAlert()
-        alert.messageText = "Talkeys에 오신 것을 환영합니다"
-        alert.informativeText = """
-        \(activationShortcut.label) 누르고 말하면, 지금 커서가 있는 입력창에 바로 적힙니다. 다시 \(activationShortcut.label) 누르거나 esc를 누르면 끝납니다.
+        alert.messageText = L("Talkeys에 오신 것을 환영합니다")
+        alert.informativeText = L("""
+        %1$@ 누르고 말하면, 지금 커서가 있는 입력창에 바로 적힙니다. 다시 %1$@ 누르거나 esc를 누르면 끝납니다.
 
         다른 앱의 입력창에 글자를 넣으려면 두 가지 허용이 필요합니다.
         · 손쉬운 사용: 다음 창에서 시스템 설정을 열어 Talkeys를 켜 주세요.
@@ -239,8 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         음성 인식은 이 맥 안에서만 일어나고, 소리는 밖으로 나가지 않습니다. 처음 한 번 음성 모델(약 570MB)을 내려받습니다. 진행 상황은 메뉴 막대 아이콘에서 볼 수 있습니다.
 
         단축키와 엔진은 메뉴 막대 아이콘에서 바꿀 수 있습니다.
-        """
-        alert.addButton(withTitle: "시작하기")
+        """, activationShortcut.label)
+        alert.addButton(withTitle: L("시작하기"))
         NSApp.activate()
         alert.runModal()
     }
@@ -249,13 +249,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func downloadModelIfNeeded() {
         guard let engine = engine as? LocalServerEngine, engine.needsModelDownload else { return }
         let name = engine.displayName
-        stateMenuItem.title = "\(name) 모델 내려받는 중"
+        stateMenuItem.title = L("%@ 모델 내려받는 중", name)
         Task { [weak self] in
             do {
                 try await engine.downloadModel { progress in
                     Task { @MainActor in
                         guard let self, self.engine === engine else { return }
-                        self.stateMenuItem.title = "\(name) 모델 내려받는 중 \(Int(progress * 100))%"
+                        self.stateMenuItem.title = L("%@ 모델 내려받는 중 %ld%%", name, Int(progress * 100))
                     }
                 }
                 AppLog.write("\(name) 모델 내려받기 끝")
@@ -267,7 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 AppLog.write("\(name) 모델 내려받기 실패 \(error)")
                 await MainActor.run {
                     guard let self, self.engine === engine else { return }
-                    self.stateMenuItem.title = "모델을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요"
+                    self.stateMenuItem.title = L("모델을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요")
                 }
             }
         }
@@ -369,7 +369,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var choices = ActivationShortcut.presets
         if !choices.contains(activationShortcut) { choices.append(activationShortcut) }
         for choice in choices {
-            let title = choice == ActivationShortcut.standard ? "\(choice.label) (기본)" : choice.label
+            let title = choice == ActivationShortcut.standard ? L("%@ (기본)", choice.label) : choice.label
             let item = NSMenuItem(title: title, action: #selector(selectShortcutPreset(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = choice.storageValue
@@ -377,10 +377,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             shortcutMenu.addItem(item)
         }
         shortcutMenu.addItem(.separator())
-        let recordItem = NSMenuItem(title: "직접 지정…", action: #selector(recordShortcut), keyEquivalent: "")
+        let recordItem = NSMenuItem(title: L("직접 지정…"), action: #selector(recordShortcut), keyEquivalent: "")
         recordItem.target = self
         shortcutMenu.addItem(recordItem)
-        let escItem = NSMenuItem(title: "받아적는 중에는 esc로도 끝낼 수 있습니다", action: nil, keyEquivalent: "")
+        let escItem = NSMenuItem(title: L("받아적는 중에는 esc로도 끝낼 수 있습니다"), action: nil, keyEquivalent: "")
         escItem.isEnabled = false
         shortcutMenu.addItem(escItem)
     }
@@ -475,9 +475,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         microphoneMenu.removeAllItems()
         let saved = MicrophoneSetting.saved
         let devices = AudioInputDevices.all()
-        let defaultName = AudioInputDevices.systemDefault()?.name ?? "알 수 없음"
+        let defaultName = AudioInputDevices.systemDefault()?.name ?? L("알 수 없음")
 
-        let defaultItem = NSMenuItem(title: "시스템 기본 (지금 \(defaultName))", action: #selector(selectMicrophone(_:)), keyEquivalent: "")
+        let defaultItem = NSMenuItem(title: L("시스템 기본 (지금 %@)", defaultName), action: #selector(selectMicrophone(_:)), keyEquivalent: "")
         defaultItem.target = self
         defaultItem.state = saved == nil ? .on : .off
         microphoneMenu.addItem(defaultItem)
@@ -490,7 +490,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             microphoneMenu.addItem(item)
         }
         if let saved, !devices.contains(where: { $0.uid == saved.uid }) {
-            let missing = NSMenuItem(title: "\(saved.name) (연결 안 됨, 지금은 시스템 기본 사용)", action: nil, keyEquivalent: "")
+            let missing = NSMenuItem(title: L("%@ (연결 안 됨, 지금은 시스템 기본 사용)", saved.name), action: nil, keyEquivalent: "")
             missing.state = .on
             missing.isEnabled = false
             microphoneMenu.addItem(missing)
@@ -551,28 +551,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch state {
         case .preparing:
             symbolName = "mic.badge.plus"
-            stateMenuItem.title = "엔진 준비 중"
-            toggleMenuItem.title = "받아적기 시작 (\(activationShortcut.label))"
+            stateMenuItem.title = L("엔진 준비 중")
+            toggleMenuItem.title = L("받아적기 시작 (%@)", activationShortcut.label)
         case .idle:
             symbolName = "mic"
-            stateMenuItem.title = "대기 중"
-            toggleMenuItem.title = "받아적기 시작 (\(activationShortcut.label))"
+            stateMenuItem.title = L("대기 중")
+            toggleMenuItem.title = L("받아적기 시작 (%@)", activationShortcut.label)
         case .starting:
             symbolName = "mic.badge.plus"
-            stateMenuItem.title = "시작하는 중"
-            toggleMenuItem.title = "받아적기 시작 (\(activationShortcut.label))"
+            stateMenuItem.title = L("시작하는 중")
+            toggleMenuItem.title = L("받아적기 시작 (%@)", activationShortcut.label)
         case .listening:
             symbolName = "mic.fill"
-            stateMenuItem.title = "받아적는 중"
-            toggleMenuItem.title = "받아적기 끝내기 (esc 또는 \(activationShortcut.label))"
+            stateMenuItem.title = L("받아적는 중")
+            toggleMenuItem.title = L("받아적기 끝내기 (esc 또는 %@)", activationShortcut.label)
         case .finishing:
             symbolName = "mic.fill"
-            stateMenuItem.title = "마무리하는 중"
-            toggleMenuItem.title = "받아적기 끝내기 (esc 또는 \(activationShortcut.label))"
+            stateMenuItem.title = L("마무리하는 중")
+            toggleMenuItem.title = L("받아적기 끝내기 (esc 또는 %@)", activationShortcut.label)
         case .failed(let message):
             symbolName = "mic.slash"
             stateMenuItem.title = message
-            toggleMenuItem.title = "받아적기 시작 (\(activationShortcut.label))"
+            toggleMenuItem.title = L("받아적기 시작 (%@)", activationShortcut.label)
         }
         let button = statusItem?.button
         smoothedInputLevel = 0

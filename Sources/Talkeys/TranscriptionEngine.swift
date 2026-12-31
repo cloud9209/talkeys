@@ -33,9 +33,9 @@ enum TranscriptionEngineError: Error, CustomStringConvertible {
 
     var description: String {
         switch self {
-        case .languageNotSupported(let language): return "이 맥에서 지원하지 않는 언어입니다 (\(language))"
-        case .noCompatibleAudioFormat: return "엔진이 받을 수 있는 오디오 형식을 찾지 못했습니다"
-        case .notPrepared: return "엔진이 아직 준비되지 않았습니다"
+        case .languageNotSupported(let language): return L("이 맥에서 지원하지 않는 언어입니다 (%@)", language)
+        case .noCompatibleAudioFormat: return L("엔진이 받을 수 있는 오디오 형식을 찾지 못했습니다")
+        case .notPrepared: return L("엔진이 아직 준비되지 않았습니다")
         }
     }
 }
