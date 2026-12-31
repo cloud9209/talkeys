@@ -30,6 +30,10 @@ Change these from the menu bar icon.
 - **Dictation Settings**: how long to keep the speech model in memory when idle, and whether to show text while you are still speaking.
 - **Sound Effects**, **Listening Indicator Color**, and how soon the model is unloaded from memory when you're not using it.
 
+## Updates
+
+Talkeys checks for a new version once a day. When one is available, it downloads in the background and is applied the next time Talkeys starts. You can also choose **Check for Updates…** from the menu bar icon. If you are on 0.1.x, download and install 0.2.0 once by hand; automatic updates start with 0.2.0.
+
 ## Privacy
 
 - Your voice is turned into text only by the model on this Mac. Nothing is sent to a server.

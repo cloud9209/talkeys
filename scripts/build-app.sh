@@ -8,6 +8,11 @@ swift build -c release
 APP="build/Talkeys.app"
 mkdir -p "$APP/Contents/MacOS"
 cp .build/release/Talkeys "$APP/Contents/MacOS/Talkeys"
+# 자동 업데이트(Sparkle) 프레임워크는 Contents/Frameworks에 두고 실행 파일이 그곳을 찾게 한다.
+rm -rf "$APP/Contents/Frameworks"
+mkdir -p "$APP/Contents/Frameworks"
+ditto .build/release/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Talkeys" 2>/dev/null || true
 # MLX가 실행 파일 옆에서 GPU 셰이더 묶음을 찾는다. Metal 도구가 없으면 xcodebuild -downloadComponent MetalToolchain
 BUILD_DIR="$PWD/.build" bash .build/checkouts/speech-swift/scripts/build_mlx_metallib.sh release >/dev/null
 cp .build/release/mlx.metallib "$APP/Contents/MacOS/mlx.metallib"
@@ -25,6 +30,12 @@ IDENTITIES=$(security find-identity -v -p codesigning)
 IDENTITY=$(echo "$IDENTITIES" | awk -F'"' '/Developer ID Application/ {print $2; exit}')
 [ -z "$IDENTITY" ] && IDENTITY=$(echo "$IDENTITIES" | awk -F'"' '/Apple Development/ {print $2; exit}')
 if [ -n "$IDENTITY" ]; then
+    # Sparkle 안쪽 도우미부터 바깥쪽 순서로 서명한다 (공증은 안쪽 코드까지 모두 Developer ID 서명을 요구한다).
+    SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+    for helper in "$SPARKLE"/XPCServices/*.xpc "$SPARKLE/Autoupdate" "$SPARKLE/Updater.app"; do
+        [ -e "$helper" ] && codesign --force --options runtime --timestamp --sign "$IDENTITY" "$helper"
+    done
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP/Contents/Frameworks/Sparkle.framework"
     codesign --force --options runtime --timestamp --entitlements Resources/Talkeys.entitlements \
         --sign "$IDENTITY" "$APP/Contents/MacOS/mlx.metallib" "$APP"
     echo "signed with ${IDENTITY%% (*}"

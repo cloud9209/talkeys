@@ -1,6 +1,7 @@
 import AppKit
 @preconcurrency import AVFoundation
 import Foundation
+import Sparkle
 
 // 실행 방법
 //   Talkeys                                         메뉴 막대 앱으로 실행. Option+V로 받아적기 모드를 켜고 끈다.
@@ -48,6 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 마지막으로 찾은 캐럿. 앱이 잠깐 캐럿 대신 입력창만 알려줘도 표시가 모서리로 튀지 않게 쓴다.
     private var lastCaret: (rect: NSRect, time: CFTimeInterval)?
     private var lastLevelIconDrawTime: CFTimeInterval = 0
+
+    /// 자동 업데이트. 하루에 한 번 GitHub 최신 릴리스의 appcast.xml을 확인하고, 새 버전이 있으면 묻지 않고 받아 두었다가
+    /// 앱을 끄거나 다시 켤 때 바꾼다(Info.plist의 SUAutomaticallyUpdate). 2026-12-31 시몬: 사용자는 고를 것 없이 편하게 쓰면 된다.
+    private let updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
     override init() {
         let engine = CohereEngine()
@@ -144,6 +149,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(engineItem)
 
         menu.addItem(.separator())
+        let updateItem = NSMenuItem(title: L("업데이트 확인…"), action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+        updateItem.target = updaterController
+        menu.addItem(updateItem)
         menu.addItem(NSMenuItem(title: L("Talkeys 종료"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         statusItem.menu = menu
         self.statusItem = statusItem
