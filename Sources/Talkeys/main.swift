@@ -4,71 +4,16 @@ import Foundation
 
 // 실행 방법
 //   Talkeys                                         메뉴 막대 앱으로 실행. Option+V로 받아적기 모드를 켜고 끈다.
-//   Talkeys --selftest <음성파일> [--engine qwen3|qwen3-0.6b|cohere-2b|cohere-nano|apple]  마이크와 입력창 없이 엔진과 입력창 갱신 로직만 점검한다.
-
-/// 고를 수 있는 엔진 종류.
-enum EngineKind: String, CaseIterable {
-    case qwen3
-    /// 2026-12-02 메모리 비교용으로 추가. speech-server에는 0.6B가 4-bit로만 있다.
-    case qwen3Small = "qwen3-0.6b"
-    /// 2026-12-31 시몬이 Qwen과 직접 써 보며 비교하려고 추가. 앱 안에서 MLX로 돌린다 (speech-swift, 8-bit 모델).
-    case cohere = "cohere-2b"
-    case cohereNano = "cohere-nano"
-    case apple
-
-    static let userDefaultsKey = "engineKind"
-
-    static var saved: EngineKind {
-        UserDefaults.standard.string(forKey: userDefaultsKey).flatMap(EngineKind.init(rawValue:)) ?? .standard
-    }
-
-    /// 처음 설치한 사람이 쓰는 엔진. 2026-12-31 시몬이 Nano로 받아적어 보고 "나쁘지 않은데"라고 해서 정했다.
-    /// 앱 안에서 돌아 따로 설치할 것이 없고, 메모리를 가장 적게 쓴다.
-    static let standard = EngineKind.cohereNano
-
-    /// Qwen은 Homebrew로 따로 설치한 speech-server가 있어야 쓸 수 있다.
-    var isAvailable: Bool {
-        switch self {
-        case .qwen3, .qwen3Small: return FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/speech-server")
-        case .cohere, .cohereNano, .apple: return true
-        }
-    }
-
-    var menuTitle: String {
-        switch self {
-        case .qwen3: return L("Qwen3-ASR 1.7B (정확, 메모리 약 2.5~3GB)")
-        case .qwen3Small: return L("Qwen3-ASR 0.6B (가벼움, 메모리 약 0.85GB)")
-        case .cohere: return L("Cohere Transcribe 2 2B (더 정확, 메모리 약 3GB)")
-        case .cohereNano: return L("Cohere Transcribe 2 Nano (기본, 가벼움, 메모리 약 1GB)")
-        case .apple: return L("Apple 내장 (SpeechTranscriber)")
-        }
-    }
-
-    func makeEngine() -> TranscriptionEngine {
-        switch self {
-        case .qwen3: return LocalServerEngine(backend: .qwen3(modelName: "qwen3-1.7b"), displayName: "Qwen3-ASR 1.7B")
-        case .qwen3Small: return LocalServerEngine(backend: .qwen3(modelName: "qwen3-0.6b"), displayName: "Qwen3-ASR 0.6B")
-        case .cohere:
-            return LocalServerEngine(backend: .cohere(modelId: "aufklarer/Cohere-Transcribe-2-2B-MLX-8bit"),
-                                     displayName: "Cohere 2B")
-        case .cohereNano:
-            return LocalServerEngine(backend: .cohere(modelId: "aufklarer/Cohere-Transcribe-2-Nano-MLX-8bit"),
-                                     displayName: "Cohere Nano")
-        case .apple: return AppleSpeechEngine()
-        }
-    }
-}
+//   Talkeys --selftest <음성파일>                  마이크와 입력창 없이 엔진과 입력창 갱신 로직만 점검한다.
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private var engineKind = EngineKind.saved
     private var engine: TranscriptionEngine
     private var controller: DictationController
     private var statusItem: NSStatusItem?
     private let indicator = DictationIndicator()
     private let stateMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let toggleMenuItem = NSMenuItem(title: "", action: #selector(toggleDictation), keyEquivalent: "")
-    private var engineMenuItems: [EngineKind: NSMenuItem] = [:]
     private var shutdownDelayMenuItems: [ServerShutdownDelay: NSMenuItem] = [:]
     private var interimMenuItems: [InterimTranscription: NSMenuItem] = [:]
     /// 마이크 목록. 열 때마다 연결된 장치를 다시 읽는다.
@@ -105,14 +50,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastLevelIconDrawTime: CFTimeInterval = 0
 
     override init() {
-        let engine = EngineKind.saved.makeEngine()
+        let engine = CohereEngine()
         self.engine = engine
         self.controller = DictationController(engine: engine)
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        AppLog.write("앱 시작 엔진=\(engineKind.rawValue)")
+        AppLog.write("앱 시작 엔진=\(engine.displayName)")
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         stateMenuItem.isEnabled = false
@@ -169,18 +114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         styleItem.submenu = styleMenu
         menu.addItem(styleItem)
 
+        // 2026-12-31 엔진을 Cohere Nano 하나로 고정해서 엔진 고르기는 없다. 받아적기 동작 설정만 남는다.
         let engineMenu = NSMenu()
-        for kind in EngineKind.allCases {
-            let title = kind.isAvailable ? kind.menuTitle : L("%@ - brew install speech 필요", kind.menuTitle)
-            let item = NSMenuItem(title: title, action: kind.isAvailable ? #selector(selectEngine(_:)) : nil, keyEquivalent: "")
-            item.isEnabled = kind.isAvailable
-            item.target = self
-            item.representedObject = kind.rawValue
-            engineMenu.addItem(item)
-            engineMenuItems[kind] = item
-        }
-        engineMenu.addItem(.separator())
-        let shutdownHeader = NSMenuItem(title: L("쓰지 않을 때 음성 서버 끄기 (Qwen, Cohere)"), action: nil, keyEquivalent: "")
+        let shutdownHeader = NSMenuItem(title: L("쓰지 않을 때 모델 내려놓기"), action: nil, keyEquivalent: "")
         shutdownHeader.isEnabled = false
         engineMenu.addItem(shutdownHeader)
         for delay in ServerShutdownDelay.allCases {
@@ -192,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             shutdownDelayMenuItems[delay] = item
         }
         engineMenu.addItem(.separator())
-        let interimHeader = NSMenuItem(title: L("말하는 도중 글자 보기 (Qwen, Cohere)"), action: nil, keyEquivalent: "")
+        let interimHeader = NSMenuItem(title: L("말하는 도중 글자 보기"), action: nil, keyEquivalent: "")
         interimHeader.isEnabled = false
         engineMenu.addItem(interimHeader)
         for mode in InterimTranscription.allCases {
@@ -203,7 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             engineMenu.addItem(item)
             interimMenuItems[mode] = item
         }
-        let engineItem = NSMenuItem(title: L("엔진"), action: nil, keyEquivalent: "")
+        let engineItem = NSMenuItem(title: L("받아적기 설정"), action: nil, keyEquivalent: "")
         engineItem.submenu = engineMenu
         menu.addItem(engineItem)
 
@@ -247,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 처음 실행했거나 엔진을 바꿨을 때, 받아적기 전에 모델을 미리 내려받는다. 진행 상황은 메뉴 맨 위에 보인다.
     private func downloadModelIfNeeded() {
-        guard let engine = engine as? LocalServerEngine, engine.needsModelDownload else { return }
+        guard let engine = engine as? CohereEngine, engine.needsModelDownload else { return }
         let name = engine.displayName
         stateMenuItem.title = L("%@ 모델 내려받는 중", name)
         Task { [weak self] in
@@ -276,7 +212,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         AppLog.write("앱 종료")
         stopCaretTracking()
-        (engine as? LocalServerEngine)?.stopServerIfStartedByApp()
+        (engine as? CohereEngine)?.stopServerIfStartedByApp()
     }
 
     // MARK: 단축키
@@ -447,9 +383,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onStateChange = { [weak self] state in self?.render(state) }
         controller.onInputLevel = { [weak self] level in self?.updateListeningIcon(level: level) }
         render(controller.state)
-        for (kind, item) in engineMenuItems {
-            item.state = kind == engineKind ? .on : .off
-        }
         let controller = self.controller
         Task { await controller.prepareEngine() }
     }
@@ -523,24 +456,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(mode.rawValue, forKey: InterimTranscription.userDefaultsKey)
         for (candidate, item) in interimMenuItems { item.state = candidate == mode ? .on : .off }
         AppLog.write("말하는 도중 글자 보기 변경 \(mode.rawValue)")
-    }
-
-    @objc private func selectEngine(_ sender: NSMenuItem) {
-        guard let rawValue = sender.representedObject as? String,
-              let kind = EngineKind(rawValue: rawValue), kind != engineKind else { return }
-        // 받아적는 중에는 엔진을 바꾸지 않는다.
-        switch controller.state {
-        case .idle, .failed: break
-        default: return
-        }
-        (engine as? LocalServerEngine)?.stopServerIfStartedByApp()
-        engineKind = kind
-        UserDefaults.standard.set(kind.rawValue, forKey: EngineKind.userDefaultsKey)
-        AppLog.write("엔진 변경 \(kind.rawValue)")
-        engine = kind.makeEngine()
-        controller = DictationController(engine: engine)
-        attachController()
-        downloadModelIfNeeded()
     }
 
     // MARK: 상태 표시
@@ -682,9 +597,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 // MARK: - 자체 점검
 
 /// 음성 파일을 실제 말하는 속도로 엔진에 넣고, 입력창 대신 메모리 안의 문자열에 같은 갱신 로직을 적용한다.
-func runSelfTest(audioPath: String, engineKind: EngineKind) async -> Bool {
-    let engine = engineKind.makeEngine()
-    defer { (engine as? LocalServerEngine)?.stopServerIfStartedByApp() }
+func runSelfTest(audioPath: String) async -> Bool {
+    let engine = CohereEngine()
+    defer { engine.stopServerIfStartedByApp() }
     let clock = ContinuousClock()
     func seconds(_ duration: Duration) -> Double {
         Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
@@ -839,14 +754,8 @@ if arguments.contains("--miccheck") {
     dispatchMain()
 } else if let flagIndex = arguments.firstIndex(of: "--selftest"), arguments.count > flagIndex + 1 {
     let audioPath = arguments[flagIndex + 1]
-    var engineKind = EngineKind.standard
-    if let engineFlagIndex = arguments.firstIndex(of: "--engine"), arguments.count > engineFlagIndex + 1,
-       let requested = EngineKind(rawValue: arguments[engineFlagIndex + 1]) {
-        engineKind = requested
-    }
-    LocalServerEngine.portOffset = 100
     Task {
-        let passed = await runSelfTest(audioPath: audioPath, engineKind: engineKind)
+        let passed = await runSelfTest(audioPath: audioPath)
         exit(passed ? 0 : 1)
     }
     dispatchMain()

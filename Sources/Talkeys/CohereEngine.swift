@@ -1,48 +1,16 @@
 import AVFoundation
 import Foundation
 
-/// 이 맥 안에서 음성 인식 모델을 돌려 글자를 받는 엔진. 모델은 `Backend`로 고른다.
-/// - Qwen3-ASR: Homebrew의 `speech-server`를 띄워 두고 소리를 보낸다
-/// - Cohere Transcribe 2: 앱 안에서 바로 돌린다 (`InProcessCohere`, 서버 없음)
+/// Cohere Transcribe 2 Nano로 받아적는 엔진. 모델은 앱 안에서 MLX로 돈다 (`InProcessCohere`).
+/// 2026-12-31 시몬이 엔진을 Nano 하나로 고정했다. Qwen(Homebrew speech-server), Cohere 2B, Apple 내장 엔진은 뺐다.
 ///
-/// 두 모델 모두 말하는 도중 결과를 내는 기능이 없어서, 아직 확정하지 않은 구간의 소리를 짧은 주기로
+/// 모델이 말하는 도중 결과를 내는 기능이 없어서, 아직 확정하지 않은 구간의 소리를 짧은 주기로
 /// 통째로 다시 전사한다. 말이 잠깐 끊기면 그 구간을 확정하고 다음 구간을 새로 시작한다.
-final class LocalServerEngine: TranscriptionEngine {
-    /// 띄울 서버와 보낼 모델 이름.
-    struct Backend {
-        let executablePath: String
-        let arguments: (_ port: Int) -> [String]
-        let port: Int
-        /// 요청의 model 필드. speech-server는 이 이름으로 모델을 고르고, cohere-server는 무시한다.
-        let modelName: String
-        /// 실행 파일이 없을 때 보여 줄 설치 안내.
-        let installHint: String
-        /// 앱 안에서 돌리는 모델. 있으면 서버를 띄우지 않는다.
-        var inProcess: InProcessCohere? = nil
-
-        /// speech-server는 모델 여러 개를 한 서버에서 고르므로 Qwen 두 크기가 같은 포트를 쓴다.
-        static func qwen3(modelName: String) -> Backend {
-            Backend(executablePath: "/opt/homebrew/bin/speech-server",
-                    arguments: { ["--port", String($0)] },
-                    port: 18923, modelName: modelName,
-                    installHint: L("brew install speech로 설치합니다"))
-        }
-
-        /// 앱 안에서 돌리므로 서버, 포트, 실행 파일이 없다.
-        static func cohere(modelId: String) -> Backend {
-            Backend(executablePath: "", arguments: { _ in [] }, port: 0, modelName: modelId,
-                    installHint: "", inProcess: InProcessCohere(modelId: modelId))
-        }
-    }
-
-    let displayName: String
-    private let backend: Backend
-    /// 자체 점검은 실행 중인 앱의 서버를 건드리지 않도록 포트를 이만큼 옮긴다.
-    static var portOffset = 0
-    private var serverExecutablePath: String { backend.executablePath }
-    private var serverPort: Int { backend.port + LocalServerEngine.portOffset }
-    private var serverModelName: String { backend.modelName }
-    private let language = "Korean"
+final class CohereEngine: TranscriptionEngine {
+    static let modelId = "aufklarer/Cohere-Transcribe-2-Nano-MLX-8bit"
+    let displayName = "Cohere Nano"
+    private let model = InProcessCohere(modelId: CohereEngine.modelId)
+    private let language = "ko"
 
     private let sampleRate = 16_000
     private let audioFormat = AVAudioFormat(
@@ -77,29 +45,16 @@ final class LocalServerEngine: TranscriptionEngine {
     /// 이 글자들로만 된 결과는 숨소리나 군말로 보고 버린다.
     private static let fillerCharacters: Set<Character> = ["아", "어", "오", "응", "음", "으", "에", "흠", "엄", "우", "읍", "윽"]
 
-    private var serverProcess: Process?
-    /// 앱이 띄우지 않았지만 같은 포트에서 돌고 있던 서버의 프로세스 번호. 끌 때 함께 끈다.
-    private var adoptedServerProcessID: pid_t?
-    /// 서버를 켜고 모델을 올리는 작업. 받아적기를 시작할 때 만들고, 서버를 끄면 비운다.
+    /// 모델을 올리는 작업. 받아적기를 시작할 때 만들고, 모델을 내려놓으면 비운다.
     private var readinessTask: Task<Void, Error>?
-    /// 받아적기가 끝난 뒤 정해진 시간이 지나면 서버를 끄는 작업.
+    /// 받아적기가 끝난 뒤 정해진 시간이 지나면 모델을 내려놓는 작업.
     private var shutdownTask: Task<Void, Never>?
     private let serverLock = NSLock()
 
-    init(backend: Backend, displayName: String) {
-        self.backend = backend
-        self.displayName = displayName
-    }
     private let sessionLock = NSLock()
     private var sessionSamples: [Float] = []
     private var isInputFinished = false
     private var decodeTask: Task<Void, Never>?
-
-    private lazy var urlSession: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 60
-        return URLSession(configuration: configuration)
-    }()
 
     deinit {
         stopServerIfStartedByApp()
@@ -107,35 +62,30 @@ final class LocalServerEngine: TranscriptionEngine {
 
     // MARK: - TranscriptionEngine
 
-    /// 앱을 켤 때는 서버를 띄우지 않는다. 받아적기를 시작할 때 띄우고, 끝나면 정해진 시간 뒤에 끈다.
-    func prepare() async throws {
-        if backend.inProcess != nil { return }
-        guard FileManager.default.isExecutableFile(atPath: serverExecutablePath) else {
-            throw LocalServerEngineError.serverNotInstalled(serverExecutablePath, backend.installHint)
-        }
-    }
+    /// 앱을 켤 때는 모델을 올리지 않는다. 받아적기를 시작할 때 올리고, 끝나면 정해진 시간 뒤에 내려놓는다.
+    func prepare() async throws {}
 
-    /// 서버를 켜고 모델을 올리는 작업을 돌려준다. 이미 진행 중이거나 끝났으면 그 작업을 그대로 쓴다.
+    /// 모델을 올리는 작업을 돌려준다. 이미 진행 중이거나 끝났으면 그 작업을 그대로 쓴다.
     private func readiness() -> Task<Void, Error> {
         serverLock.withLock {
             if let readinessTask { return readinessTask }
             let task = Task { [self] in
                 let startTime = Date()
-                try await ensureServerRunning()
-                // 첫 요청에서 모델을 메모리에 올린다. 이 결과 글자는 쓰지 않는다.
-                _ = try await transcribeWithRetry(samples: [Float](repeating: 0, count: sampleRate / 2))
-                AppLog.write(String(format: "\(displayName) 서버 준비 %@ %.2f초", serverModelName, Date().timeIntervalSince(startTime)))
+                try await model.load()
+                // 첫 전사는 GPU 준비로 느리므로 무음으로 한 번 돌려 둔다. 이 결과 글자는 쓰지 않는다.
+                _ = try await transcribe(samples: [Float](repeating: 0, count: sampleRate / 2))
+                AppLog.write(String(format: "\(displayName) 모델 준비 %.2f초", Date().timeIntervalSince(startTime)))
             }
             readinessTask = task
             return task
         }
     }
 
-    /// 서버가 도중에 꺼졌으면 준비 작업을 새로 만든다.
+    /// 모델이 도중에 내려졌으면 준비 작업을 새로 만든다.
     private func recoverServerIfNeeded() async {
-        guard !(await isServerHealthy()) else { return }
+        guard !model.isLoaded else { return }
         serverLock.withLock { readinessTask = nil }
-        AppLog.write("\(displayName) 서버가 꺼져 있어 다시 켬")
+        AppLog.write("\(displayName) 모델이 내려져 있어 다시 올림")
         try? await readiness().value
     }
 
@@ -151,74 +101,15 @@ final class LocalServerEngine: TranscriptionEngine {
         }
     }
 
-    /// 앱이 띄운 서버, 또는 같은 포트에서 이어받은 서버를 끈다. 모델이 쓰던 메모리가 비워진다.
+    /// 모델을 내려놓아 메모리를 비운다.
     private func stopServer(reason: String) {
-        if let model = backend.inProcess {
-            serverLock.withLock { readinessTask = nil }
-            guard model.isLoaded else { return }
-            model.unload()
-            AppLog.write("\(displayName) 모델 내려놓음 (\(reason))")
-            return
-        }
-        let (process, adoptedID) = serverLock.withLock { () -> (Process?, pid_t?) in
-            let result = (serverProcess, adoptedServerProcessID)
-            serverProcess = nil
-            adoptedServerProcessID = nil
-            readinessTask = nil
-            return result
-        }
-        guard process != nil || adoptedID != nil else { return }
-        process?.terminate()
-        if let adoptedID { kill(adoptedID, SIGTERM) }
-        AppLog.write("\(displayName) 서버 끔 (\(reason))")
+        serverLock.withLock { readinessTask = nil }
+        guard model.isLoaded else { return }
+        model.unload()
+        AppLog.write("\(displayName) 모델 내려놓음 (\(reason))")
     }
 
-    /// 같은 포트에서 듣고 있는 프로세스 번호. 앱이 띄우지 않은 서버를 이어받을 때 쓴다.
-    private func listeningProcessID() -> pid_t? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-        process.arguments = ["-t", "-nP", "-iTCP:\(serverPort)", "-sTCP:LISTEN"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return nil }
-        process.waitUntilExit()
-        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-        return output.split(separator: "\n").first.flatMap { pid_t($0.trimmingCharacters(in: .whitespaces)) }
-    }
-
-    private func ensureServerRunning() async throws {
-        if let model = backend.inProcess {
-            try await model.load()
-            return
-        }
-        if await isServerHealthy() {
-            let isOurs = serverLock.withLock { serverProcess?.isRunning == true }
-            if !isOurs, let processID = listeningProcessID() {
-                serverLock.withLock { adoptedServerProcessID = processID }
-            }
-            return
-        }
-        guard FileManager.default.isExecutableFile(atPath: serverExecutablePath) else {
-            throw LocalServerEngineError.serverNotInstalled(serverExecutablePath, backend.installHint)
-        }
-        serverLock.withLock { serverProcess?.terminate() }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: serverExecutablePath)
-        process.arguments = backend.arguments(serverPort)
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        serverLock.withLock { serverProcess = process }
-
-        for _ in 0..<150 {
-            try await Task.sleep(for: .milliseconds(200))
-            if await isServerHealthy() { return }
-        }
-        throw LocalServerEngineError.serverDidNotStart
-    }
-
-    /// 서버가 꺼져 있어도 기다리지 않고 바로 시작한다. 마이크 소리는 쌓아 두고, 서버가 준비되면 이어서 전사한다.
+    /// 모델이 아직 없어도 기다리지 않고 바로 시작한다. 마이크 소리는 쌓아 두고, 모델이 준비되면 이어서 전사한다.
     func startSession() async throws -> (audioFormat: AVAudioFormat, updates: AsyncStream<TranscriptUpdate>) {
         serverLock.withLock {
             shutdownTask?.cancel()
@@ -273,13 +164,11 @@ final class LocalServerEngine: TranscriptionEngine {
 
     /// 앱 안에서 돌리는 모델인데 아직 내려받지 않았는지.
     var needsModelDownload: Bool {
-        guard let model = backend.inProcess else { return false }
-        return !model.isDownloaded
+        !model.isDownloaded
     }
 
     /// 받아적기 전에 모델을 미리 내려받는다. 다 받으면 메모리에서는 내려놓는다.
     func downloadModel(progress: @escaping (Double) -> Void) async throws {
-        guard let model = backend.inProcess else { return }
         try await model.load(progress: progress)
         let inUse = serverLock.withLock { readinessTask != nil }
         if !inUse { model.unload() }
@@ -483,53 +372,14 @@ final class LocalServerEngine: TranscriptionEngine {
         return quietestFrame * frameLength
     }
 
-    // MARK: - 로컬 서버 통신
+    // MARK: - 전사
 
-    private func isServerHealthy() async -> Bool {
-        if let model = backend.inProcess { return model.isLoaded }
-        guard let url = URL(string: "http://127.0.0.1:\(serverPort)/health") else { return false }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 1
-        guard let (_, response) = try? await urlSession.data(for: request) else { return false }
-        return (response as? HTTPURLResponse)?.statusCode == 200
-    }
-
-    /// 로컬 서버 연결이 한 번 끊겨도 글자를 잃지 않도록 한 번 더 시도한다.
     private func transcribeWithRetry(samples: [Float]) async throws -> String {
-        do {
-            return try await transcribe(samples: samples)
-        } catch {
-            FileHandle.standardError.write("Talkeys: \(displayName) 전사 재시도 \(error)\n".data(using: .utf8)!)
-            try? await Task.sleep(for: .milliseconds(100))
-            return try await transcribe(samples: samples)
-        }
+        try await transcribe(samples: samples)
     }
 
     private func transcribe(samples: [Float]) async throws -> String {
-        if let model = backend.inProcess { return try await model.transcribe(samples, language: "ko") }
-        let boundary = "talkeys-\(UUID().uuidString)"
-        var body = Data()
-        func appendField(_ name: String, _ value: String) {
-            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".data(using: .utf8)!)
-        }
-        appendField("model", serverModelName)
-        appendField("language", language)
-        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"segment.wav\"\r\nContent-Type: audio/wav\r\n\r\n".data(using: .utf8)!)
-        body.append(wavData(from: samples))
-        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
-
-        var request = URLRequest(url: URL(string: "http://127.0.0.1:\(serverPort)/v1/audio/transcriptions")!)
-        request.httpMethod = "POST"
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.httpBody = body
-
-        let (data, response) = try await urlSession.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let text = json["text"] as? String else {
-            throw LocalServerEngineError.unexpectedResponse(String(data: data.prefix(200), encoding: .utf8) ?? "")
-        }
-        return text
+        try await model.transcribe(samples, language: language)
     }
 
     /// 16kHz 모노 16비트 WAV.
@@ -555,20 +405,6 @@ final class LocalServerEngine: TranscriptionEngine {
             append(Int16(max(-1, min(1, sample)) * 32767))
         }
         return data
-    }
-}
-
-enum LocalServerEngineError: Error, CustomStringConvertible {
-    case serverNotInstalled(String, String)
-    case serverDidNotStart
-    case unexpectedResponse(String)
-
-    var description: String {
-        switch self {
-        case .serverNotInstalled(let path, let hint): return L("음성 서버 실행 파일이 없습니다 (%@). %@", path, hint)
-        case .serverDidNotStart: return L("음성 서버가 시작되지 않았습니다")
-        case .unexpectedResponse(let body): return L("음성 서버 응답을 읽을 수 없습니다. %@", body)
-        }
     }
 }
 

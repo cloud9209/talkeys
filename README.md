@@ -26,7 +26,7 @@
 메뉴 막대 아이콘에서 바꿉니다.
 
 - **단축키**: ⌘ 두 번(기본), ⌥ 두 번, ⌃ 두 번, ⌥V, ⌃⌥V 중에서 고르거나, **직접 지정…**으로 원하는 키 조합을 눌러 정합니다.
-- **엔진**: Cohere Transcribe 2 Nano(기본, 메모리 약 1GB), Cohere Transcribe 2 2B(더 정확, 메모리 약 3GB), Apple 내장. Homebrew로 `speech`를 설치했다면 Qwen3-ASR도 고를 수 있습니다.
+- **받아적기 설정**: 쓰지 않을 때 모델을 메모리에서 내려놓는 시간, 말하는 도중 글자를 보여 줄지.
 - **효과음**, **받아적는 중 표시 색**, 쓰지 않을 때 모델을 메모리에서 내려놓는 시간.
 
 ## 개인정보
@@ -73,15 +73,13 @@ say -v Yuna -o /tmp/ko.wav --data-format=LEI16@16000 "오늘 회의에서 정리
 
 ### 엔진
 
-메뉴 막대 아이콘의 엔진 항목에서 고른다. 기본은 Cohere Transcribe 2 Nano다(2026-12-31).
+Cohere Transcribe 2 Nano 하나만 쓴다(2026-12-31 고정). `CohereEngine`이 [speech-swift](https://github.com/soniqo/speech-swift) v0.0.31의 `CohereTranscribeASR`로 앱 안에서 MLX로 돌린다(`InProcessCohere`). 서버와 파이썬이 없다. 8-bit 모델(`aufklarer/Cohere-Transcribe-2-Nano-MLX-8bit`, 약 570MB)을 처음 한 번 `~/Library/Caches/qwen3-speech`에 내려받는다.
 
-| 엔진 | 코드 | 동작 |
-|---|---|---|
-| Qwen3-ASR 1.7B, 0.6B (로컬 서버) | `LocalServerEngine` (`Backend.qwen3`) | `brew install speech`로 깔리는 `speech-server`를 앱이 127.0.0.1:18923에 띄우고 소리를 보낸다. 말하는 도중 결과를 내는 기능이 없는 모델이라, 확정하지 않은 구간(최대 6초)을 0.7초마다 통째로 다시 전사하고 말이 0.6초 끊기면 확정한다. GPU를 쓰므로 다른 GPU 작업이 돌면 느려진다. 엔진 메뉴의 "말하는 도중 글자 보기"가 "Screedit 촬영 중에는 말이 끊길 때만"(기본)이면 Screedit 녹화기가 촬영 중일 때 확정 구간만 전사한다 (2026-12-21, 받아적는 동안 라이브 송출이 밀려서) |
-| Cohere Transcribe 2 2B, Nano (앱 안) | `LocalServerEngine` (`Backend.cohere`), `InProcessCohere` | [speech-swift](https://github.com/soniqo/speech-swift) v0.0.31의 `CohereTranscribeASR`로 앱 안에서 MLX로 돌린다. 서버와 파이썬이 없다. 8-bit 모델(`aufklarer/Cohere-Transcribe-2-*-MLX-8bit`)을 처음 한 번 `~/Library/Caches/qwen3-speech`에 내려받는다(Nano 약 570MB, 2B 약 2.3GB). 다시 전사하는 방식은 Qwen과 같다. 2026-12-31 실측(9초 한국어 문장): Nano 첫 글자 1.15초, 앱 전체 메모리 최대 약 0.95GB. 2B 약 3GB |
-| Apple 내장 (SpeechTranscriber) | `AppleSpeechEngine` | macOS 26 내장 모델. `fastResults` 옵션이 없으면 첫 글자가 10초 넘게 걸리므로 반드시 켠다. 약 1초 간격으로 갱신된다 |
+모델이 말하는 도중 결과를 내는 기능이 없어서, 확정하지 않은 구간(최대 6초)을 0.7초마다 통째로 다시 전사하고 말이 1초 끊기면 확정한다. "말하는 도중 글자 보기"를 끄면 말이 끊길 때만 전사해 가장 가볍다.
 
-다른 모델을 추가하려면 `TranscriptionEngine` 규약을 구현한 클래스를 만들고 `main.swift`의 `EngineKind`에 넣는다. 자체 점검은 `--engine qwen3|qwen3-0.6b|cohere-2b|cohere-nano|apple`로 엔진을 고른다.
+2026-12-31 실측(9초 한국어 문장): 첫 글자 1.15초, 앱 전체 메모리 최대 약 0.95GB.
+
+이전에는 Qwen3-ASR(Homebrew `speech-server`), Cohere 2B, Apple 내장(SpeechTranscriber) 엔진도 골랐다. 비교 끝에 Nano 하나로 정하고 코드를 뺐다. 다른 모델을 다시 넣으려면 `TranscriptionEngine` 규약을 구현한다.
 
 ### 효과음
 

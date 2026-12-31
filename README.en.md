@@ -27,7 +27,7 @@
 Change these from the menu bar icon.
 
 - **Shortcut**: pick ⌘ double-tap (default), ⌥ double-tap, ⌃ double-tap, ⌥V, or ⌃⌥V, or choose **Custom…** and press any key combination you like.
-- **Engine**: Cohere Transcribe 2 Nano (default, about 1GB memory), Cohere Transcribe 2 2B (more accurate, about 3GB memory), or Apple Built-in. If you installed `speech` with Homebrew, you can also pick Qwen3-ASR.
+- **Dictation Settings**: how long to keep the speech model in memory when idle, and whether to show text while you are still speaking.
 - **Sound Effects**, **Listening Indicator Color**, and how soon the model is unloaded from memory when you're not using it.
 
 ## Privacy

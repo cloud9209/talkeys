@@ -9,11 +9,10 @@
 "크기" = "Volume";
 "효과음" = "Sound Effects";
 "받아적는 중 표시 색" = "Listening Indicator Color";
-"쓰지 않을 때 음성 서버 끄기 (Qwen, Cohere)" = "Unload Speech Model When Idle (Qwen, Cohere)";
-"말하는 도중 글자 보기 (Qwen, Cohere)" = "Show Text While Speaking (Qwen, Cohere)";
-"엔진" = "Engine";
+"쓰지 않을 때 모델 내려놓기" = "Unload Speech Model When Idle";
+"말하는 도중 글자 보기" = "Show Text While Speaking";
+"받아적기 설정" = "Dictation Settings";
 "Talkeys 종료" = "Quit Talkeys";
-"%@ - brew install speech 필요" = "%@ - requires brew install speech";
 "%@ 모델 내려받는 중" = "Downloading %@ model";
 "%@ 모델 내려받는 중 %ld%%" = "Downloading %@ model %ld%%";
 "모델을 내려받지 못했습니다. 인터넷 연결을 확인해 주세요" = "Couldn't download the model. Check your internet connection.";
@@ -39,11 +38,6 @@
 "시스템 기본 (지금 %@)" = "System Default (currently %@)";
 "%@ (연결 안 됨, 지금은 시스템 기본 사용)" = "%@ (not connected, using System Default)";
 /* Engines */
-"Qwen3-ASR 1.7B (정확, 메모리 약 2.5~3GB)" = "Qwen3-ASR 1.7B (accurate, about 2.5–3GB memory)";
-"Qwen3-ASR 0.6B (가벼움, 메모리 약 0.85GB)" = "Qwen3-ASR 0.6B (light, about 0.85GB memory)";
-"Cohere Transcribe 2 2B (더 정확, 메모리 약 3GB)" = "Cohere Transcribe 2 2B (more accurate, about 3GB memory)";
-"Cohere Transcribe 2 Nano (기본, 가벼움, 메모리 약 1GB)" = "Cohere Transcribe 2 Nano (default, light, about 1GB memory)";
-"Apple 내장 (SpeechTranscriber)" = "Apple Built-in (SpeechTranscriber)";
 "받아적기 끝나면 바로" = "Right after dictation";
 "1분 뒤" = "After 1 minute";
 "5분 뒤" = "After 5 minutes";
@@ -70,7 +64,6 @@
 "손쉬운 사용 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요." = "Talkeys needs Accessibility access. Allow it in System Settings, then try again.";
 "마이크 권한이 필요합니다. 시스템 설정에서 허용한 뒤 다시 눌러 주세요." = "Talkeys needs microphone access. Allow it in System Settings, then try again.";
 "받아적기를 시작하지 못했습니다. %@" = "Couldn't start dictation. %@";
-"brew install speech로 설치합니다" = "Install it with brew install speech.";
 "음성 서버 실행 파일이 없습니다 (%@). %@" = "Speech server not found (%@). %@";
 "음성 서버가 시작되지 않았습니다" = "The speech server didn't start";
 "음성 서버 응답을 읽을 수 없습니다. %@" = "Couldn't read the speech server's response. %@";
